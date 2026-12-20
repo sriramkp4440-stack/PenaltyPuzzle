@@ -25,6 +25,11 @@ PenaltyPuzzle/
 └── README.md           # Project documentation
 ```
 
+## Cross-Device Compatibility & Performance
+
+- **Verified layouts:** Windows desktop (`1920×1080` / `1440×900`), Windows laptop (`1366×768` / `1280×720`), Android tablets (`768×1024` / `1280×800`), and Android smartphones in both portrait (`320–480px`) and short/ultra-short landscape (`≤520px` / `≤360px` height).
+- **Android & browser compatibility:** Added `-webkit-backdrop-filter` prefixes, `-webkit-touch-callout: none` + `contextmenu` suppression for clean hold-to-charge shooting, delayed post-`orientationchange` trajectory recalculation, scrollable `.menu-card`, ellipsis overflow protection on narrow status pills, and `contain: strict` on the stadium backdrop for smooth mobile frame rates.
+
 ## Settings, Accessibility & UX
 
 - **Sound & Music settings:** Independent **Sound Effects** toggle + **SFX Volume** slider (with **Test** button) and **Background Music** toggle + **Music Volume** slider (ambient stadium pulse pausing automatically in menus and hidden tabs), persisted in `localStorage`.

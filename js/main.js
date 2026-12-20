@@ -2562,8 +2562,28 @@
       }
     };
 
+    // Prevent Android long-press context menu popup on hold-to-charge Shoot / pitch
+    document.addEventListener("contextmenu", (event) => {
+      if (
+        gameState.gameplayActive &&
+        event.target &&
+        event.target.closest &&
+        (event.target.closest("#game-container") || event.target.closest(".control-btn"))
+      ) {
+        event.preventDefault();
+      }
+    });
+
     window.addEventListener("resize", handleViewportChange, { passive: true });
-    window.addEventListener("orientationchange", handleViewportChange, { passive: true });
+    window.addEventListener(
+      "orientationchange",
+      () => {
+        handleViewportChange();
+        // Android Chrome finishes updating viewport bounds shortly after orientationchange
+        window.setTimeout(handleViewportChange, 150);
+      },
+      { passive: true }
+    );
 
     if (window.visualViewport) {
       window.visualViewport.addEventListener("resize", handleViewportChange, { passive: true });

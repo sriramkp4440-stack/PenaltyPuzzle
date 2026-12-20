@@ -154,6 +154,7 @@ body.gameplay-active {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  contain: strict;
 }
 
 .stadium-sky {
@@ -357,7 +358,8 @@ body.gameplay-active {
   justify-content: space-between;
   gap: 0.6rem;
   border-radius: 14px;
-  background: rgba(7, 20, 28, 0.78);
+  background: rgba(7, 20, 28, 0.84);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
@@ -1600,8 +1602,9 @@ body.gameplay-active {
   max-width: calc(100% - 1rem);
   padding: 0.3rem 0.72rem;
   border-radius: 999px;
-  background: rgba(6, 18, 24, 0.78);
+  background: rgba(6, 18, 24, 0.84);
   border: 1px solid rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   display: inline-flex;
   align-items: center;
@@ -1609,11 +1612,20 @@ body.gameplay-active {
   font-size: clamp(0.7rem, 1.3vw, 0.84rem);
   color: var(--text-primary);
   white-space: nowrap;
+  overflow: hidden;
   z-index: 5;
   pointer-events: none;
 }
 
+#status-message {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
 .selection-pill {
+  flex-shrink: 0;
   padding: 0.12rem 0.5rem;
   border-radius: 999px;
   background: rgba(245, 197, 66, 0.18);
@@ -1778,6 +1790,9 @@ body.gameplay-active {
   transition: transform 0.09s ease, box-shadow 0.09s ease, border-color 0.14s ease, filter 0.14s ease;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .control-btn:active,
@@ -1877,12 +1892,15 @@ body.gameplay-active {
     calc(1rem + var(--safe-bottom))
     calc(1rem + var(--safe-left));
   background: radial-gradient(circle at 50% 42%, rgba(6, 20, 32, 0.28) 0%, rgba(3, 10, 18, 0.68) 100%);
+  -webkit-backdrop-filter: blur(2.5px);
   backdrop-filter: blur(2.5px);
   transition: opacity 0.22s ease, visibility 0.22s ease;
 }
 
 .menu-card {
   width: min(100%, 460px);
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
   padding: clamp(1.2rem, 3.5vw, 2rem) clamp(1.1rem, 3.5vw, 2rem);
   border-radius: 22px;
   background: linear-gradient(180deg, rgba(10, 30, 38, 0.88) 0%, rgba(7, 22, 20, 0.92) 100%);
@@ -2030,7 +2048,8 @@ body.gameplay-active {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(3, 10, 18, 0.78);
+  background: rgba(3, 10, 18, 0.82);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
 
@@ -2575,6 +2594,23 @@ body.gameplay-active {
     gap: 0.35rem;
   }
 
+  .campaign-bar {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.24rem;
+    border-radius: 12px;
+    padding: 0.26rem 0.55rem;
+  }
+
+  .campaign-stage-label {
+    font-size: 0.68rem;
+  }
+
+  .campaign-dot {
+    width: 8.5px;
+    height: 8.5px;
+  }
+
   .controls-panel {
     gap: 0.42rem;
   }
@@ -2708,9 +2744,26 @@ body.gameplay-active {
   }
 
   .control-btn {
-    min-height: 44px;
-    padding: 0.25rem 0.4rem;
-    font-size: 0.85rem;
+    min-height: 40px;
+    padding: 0.24rem 0.38rem;
+    font-size: 0.84rem;
+  }
+
+  .zone-controls {
+    gap: 0.25rem;
+  }
+
+  .primary-controls {
+    flex-direction: row;
+    gap: 0.28rem;
+  }
+
+  .primary-controls .primary-btn {
+    flex: 1.6 1 0;
+  }
+
+  .primary-controls .secondary-btn {
+    flex: 1 1 0;
   }
 
   .menu-card {
@@ -2739,6 +2792,41 @@ body.gameplay-active {
 
   .menu-btn-primary {
     min-height: 46px;
+  }
+}
+
+/* Ultra-short phone landscape fallback */
+@media (orientation: landscape) and (max-height: 360px) {
+  .game-hud {
+    padding: 0.16rem 0.38rem;
+  }
+
+  .hud-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .control-btn {
+    min-height: 36px;
+    font-size: 0.78rem;
+    padding: 0.18rem 0.32rem;
+  }
+
+  .power-bar {
+    padding: 0.18rem 0.38rem;
+  }
+
+  .power-title {
+    font-size: 0.64rem;
+  }
+
+  .menu-card {
+    padding: 0.5rem 1rem;
+    gap: 0.32rem;
+  }
+
+  .game-logo {
+    width: 175px;
   }
 }
 
