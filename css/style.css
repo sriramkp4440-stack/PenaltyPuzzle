@@ -807,14 +807,16 @@ body.gameplay-active {
   bottom: 0;
   height: 58%;
   background:
+    radial-gradient(ellipse 68% 48% at 50% 62%, rgba(255, 250, 200, 0.16) 0%, transparent 72%),
+    radial-gradient(ellipse 92% 72% at 50% 100%, rgba(3, 18, 9, 0.42) 0%, transparent 65%),
     repeating-linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.055) 0 10%,
-      rgba(0, 0, 0, 0.04) 10% 20%
+      rgba(255, 255, 255, 0.06) 0 10%,
+      rgba(0, 0, 0, 0.05) 10% 20%
     ),
     linear-gradient(180deg, var(--pitch-mid) 0%, var(--pitch-bright) 58%, var(--pitch-deep) 100%);
-  border-top: 2px solid rgba(255, 255, 255, 0.42);
-  box-shadow: inset 0 26px 40px rgba(4, 24, 12, 0.25);
+  border-top: 2px solid rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 28px 46px rgba(4, 24, 12, 0.28);
 }
 
 .pitch-markings {
@@ -918,22 +920,28 @@ body.gameplay-active {
 }
 
 .goalkeeper[data-keeper-state="dive-left"] {
-  transform: translate(-50%, var(--keeper-lift)) rotate(-42deg) scaleX(1.08);
-  filter: drop-shadow(8px 4px 10px rgba(56, 189, 248, 0.45));
+  transform: translate(-50%, var(--keeper-lift)) rotate(-48deg) scaleX(1.12);
+  filter: drop-shadow(10px 5px 12px rgba(163, 230, 53, 0.42));
 }
 
 .goalkeeper[data-keeper-state="dive-right"] {
-  transform: translate(-50%, var(--keeper-lift)) rotate(42deg) scaleX(1.08);
-  filter: drop-shadow(-8px 4px 10px rgba(56, 189, 248, 0.45));
+  transform: translate(-50%, var(--keeper-lift)) rotate(48deg) scaleX(1.12);
+  filter: drop-shadow(-10px 5px 12px rgba(163, 230, 53, 0.42));
 }
 
 .goalkeeper[data-keeper-state="dive-center"] {
-  transform: translate(-50%, calc(var(--keeper-lift) - 6px)) scale(1.08);
-  filter: drop-shadow(0 6px 12px rgba(56, 189, 248, 0.42));
+  transform: translate(-50%, calc(var(--keeper-lift) - 6px)) scale(1.1);
+  filter: drop-shadow(0 7px 14px rgba(163, 230, 53, 0.42));
 }
 
 .goalkeeper[data-keeper-state="celebrate"] {
-  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.92));
+  filter: drop-shadow(0 0 18px rgba(163, 230, 53, 0.92));
+}
+
+.goalkeeper[data-keeper-state="dive-left"] .keeper-shadow,
+.goalkeeper[data-keeper-state="dive-right"] .keeper-shadow {
+  width: 118%;
+  opacity: 0.65;
 }
 
 .goalkeeper[data-keeper-state="beaten"] {
@@ -1590,7 +1598,19 @@ body.gameplay-active {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+}
+
+/* Stationary 3D lighting overlay (floodlight highlight + turf bounce reflection) */
+.ball-lighting {
+  position: absolute;
+  inset: 6.25%;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 36% 24% at 32% 24%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.14) 55%, transparent 100%),
+    radial-gradient(circle at 38% 32%, transparent 52%, rgba(2, 6, 23, 0.46) 100%),
+    radial-gradient(ellipse 64% 26% at 50% 94%, rgba(74, 222, 128, 0.24) 0%, transparent 100%);
 }
 
 /* Compact Pitch Status Bar */

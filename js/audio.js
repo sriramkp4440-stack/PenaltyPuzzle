@@ -17,8 +17,27 @@
   let musicStep = 0;
   let musicShouldPlay = false;
 
-  const MUSIC_BASS_NOTES = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
-  const MUSIC_PAD_NOTES = [220, 261.63, 293.66, 329.63];
+  // Original 118 BPM stadium football anthem (stomp-stomp-clap + terrace brass hook)
+  // Step grid: 32 eighth-note steps (4 bars of 4/4, A minor / F / C / G epic progression)
+  const ANTHEM_STEP_MS = 254;
+  const ANTHEM_BASS = [
+    110, 0, 110, 0, 110, 0, 130.81, 0,
+    87.31, 0, 87.31, 0, 87.31, 0, 98.0, 0,
+    130.81, 0, 130.81, 0, 130.81, 0, 146.83, 0,
+    98.0, 0, 98.0, 0, 123.47, 0, 110, 0,
+  ];
+  const ANTHEM_CHORDS = [
+    [220, 261.63, 329.63],   // Am
+    [174.61, 220, 261.63],   // F
+    [261.63, 329.63, 392.0], // C
+    [196.0, 246.94, 293.66], // G
+  ];
+  const ANTHEM_MELODY = [
+    440, 0, 440, 523.25, 493.88, 0, 440, 0,
+    523.25, 0, 523.25, 587.33, 523.25, 0, 440, 0,
+    659.25, 0, 659.25, 587.33, 523.25, 0, 587.33, 0,
+    587.33, 0, 523.25, 493.88, 440, 0, 0, 0,
+  ];
 
   function ensureContext() {
     if (!audioCtx) {
@@ -298,6 +317,40 @@
     playTone({ type: "triangle", freq: 783.99, duration: 0.18, gain: 0.18, delay: 0.09 });
   }
 
+  function playBrassNote(freq, duration, gainLevel, delay) {
+    if (!musicEnabled || musicVolume <= 0) {
+      return;
+    }
+    const ctx = ensureContext();
+    if (!ctx || ctx.state !== "running") {
+      return;
+    }
+    const now = ctx.currentTime + (delay || 0);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(820, now + duration);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(gainLevel * musicVolume, now + 0.024);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    // Slight detune creates rich stadium horn chorus
+    [-5, 5].forEach((cents) => {
+      const osc = ctx.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.detune.setValueAtTime(cents, now);
+      osc.connect(filter);
+      osc.start(now);
+      osc.stop(now + duration + 0.03);
+    });
+
+    filter.connect(env);
+    env.connect(ctx.destination);
+  }
+
   function playMusicTick() {
     if (!musicEnabled || musicVolume <= 0 || !musicShouldPlay) {
       return;
@@ -306,36 +359,95 @@
     if (!ctx || ctx.state !== "running") {
       return;
     }
+
     const now = ctx.currentTime;
-    const bassFreq = MUSIC_BASS_NOTES[musicStep % MUSIC_BASS_NOTES.length];
-    const padFreq = MUSIC_PAD_NOTES[Math.floor(musicStep / 2) % MUSIC_PAD_NOTES.length];
+    const step = musicStep % 32;
+    const barStep = step % 8;
+    const barIndex = Math.floor(step / 8);
 
-    // Soft rhythmic stadium pulse
-    const bassOsc = ctx.createOscillator();
-    const bassGain = ctx.createGain();
-    bassOsc.type = "triangle";
-    bassOsc.frequency.setValueAtTime(bassFreq, now);
-    bassGain.gain.setValueAtTime(0.0001, now);
-    bassGain.gain.linearRampToValueAtTime(0.06 * musicVolume, now + 0.03);
-    bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-    bassOsc.connect(bassGain);
-    bassGain.connect(ctx.destination);
-    bassOsc.start(now);
-    bassOsc.stop(now + 0.45);
+    // Classic football stadium "STOMP - STOMP - CLAP" rhythm
+    if (barStep === 0 || barStep === 1 || barStep === 4 || barStep === 5) {
+      const kickOsc = ctx.createOscillator();
+      const kickGain = ctx.createGain();
+      kickOsc.type = "sine";
+      kickOsc.frequency.setValueAtTime(barStep === 0 || barStep === 4 ? 128 : 108, now);
+      kickOsc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+      kickGain.gain.setValueAtTime(0.0001, now);
+      kickGain.gain.linearRampToValueAtTime(0.2 * musicVolume, now + 0.006);
+      kickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      kickOsc.connect(kickGain);
+      kickGain.connect(ctx.destination);
+      kickOsc.start(now);
+      kickOsc.stop(now + 0.2);
+    }
 
-    // Subtle warm pad chord every 2 beats
-    if (musicStep % 2 === 0) {
-      const padOsc = ctx.createOscillator();
-      const padGain = ctx.createGain();
-      padOsc.type = "sine";
-      padOsc.frequency.setValueAtTime(padFreq, now);
-      padGain.gain.setValueAtTime(0.0001, now);
-      padGain.gain.linearRampToValueAtTime(0.035 * musicVolume, now + 0.15);
-      padGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
-      padOsc.connect(padGain);
-      padGain.connect(ctx.destination);
-      padOsc.start(now);
-      padOsc.stop(now + 0.94);
+    // Layered stadium hand-clap + crowd stomp burst on beats 2 & 4
+    if (barStep === 2 || barStep === 6) {
+      const buffer = ensureNoiseBuffer(ctx);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(1450, now);
+      bp.Q.setValueAtTime(1.1, now);
+      const clapGain = ctx.createGain();
+      clapGain.gain.setValueAtTime(0.0001, now);
+      clapGain.gain.linearRampToValueAtTime(0.11 * musicVolume, now + 0.005);
+      clapGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+      src.connect(bp);
+      bp.connect(clapGain);
+      clapGain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + 0.13);
+    }
+
+    // Driving bassline
+    const bassFreq = ANTHEM_BASS[step];
+    if (bassFreq > 0) {
+      const bassOsc = ctx.createOscillator();
+      const bassGain = ctx.createGain();
+      bassOsc.type = "triangle";
+      bassOsc.frequency.setValueAtTime(bassFreq, now);
+      bassGain.gain.setValueAtTime(0.0001, now);
+      bassGain.gain.linearRampToValueAtTime(0.085 * musicVolume, now + 0.018);
+      bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+      bassOsc.connect(bassGain);
+      bassGain.connect(ctx.destination);
+      bassOsc.start(now);
+      bassOsc.stop(now + 0.36);
+    }
+
+    // Warm brass-pad chord & crowd shimmer on each bar downbeat
+    if (barStep === 0) {
+      const chord = ANTHEM_CHORDS[barIndex];
+      chord.forEach((f) => {
+        playBrassNote(f, 1.85, 0.024, 0);
+      });
+      // Soft distant stadium crowd bed
+      const buffer = ensureNoiseBuffer(ctx);
+      const crowdSrc = ctx.createBufferSource();
+      crowdSrc.buffer = buffer;
+      const crowdFilter = ctx.createBiquadFilter();
+      crowdFilter.type = "lowpass";
+      crowdFilter.frequency.setValueAtTime(520, now);
+      crowdFilter.frequency.linearRampToValueAtTime(760, now + 0.9);
+      crowdFilter.frequency.linearRampToValueAtTime(480, now + 1.9);
+      const crowdGain = ctx.createGain();
+      crowdGain.gain.setValueAtTime(0.0001, now);
+      crowdGain.gain.linearRampToValueAtTime(0.028 * musicVolume, now + 0.25);
+      crowdGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.95);
+      crowdSrc.connect(crowdFilter);
+      crowdFilter.connect(crowdGain);
+      crowdGain.connect(ctx.destination);
+      crowdSrc.start(now);
+      crowdSrc.stop(now + 1.98);
+    }
+
+    // Soaring football terrace horn melody
+    const melodyFreq = ANTHEM_MELODY[step];
+    if (melodyFreq > 0) {
+      const isAccent = barStep === 0 || barStep === 4;
+      playBrassNote(melodyFreq, isAccent ? 0.38 : 0.24, isAccent ? 0.055 : 0.04, 0);
     }
 
     musicStep += 1;
@@ -348,7 +460,7 @@
     }
     ensureContext();
     playMusicTick();
-    musicIntervalId = window.setInterval(playMusicTick, 520);
+    musicIntervalId = window.setInterval(playMusicTick, ANTHEM_STEP_MS);
   }
 
   function stopMusic() {
@@ -362,7 +474,7 @@
   function syncMusicPlayback() {
     if (musicShouldPlay && musicEnabled && musicVolume > 0) {
       if (musicIntervalId === null) {
-        musicIntervalId = window.setInterval(playMusicTick, 520);
+        musicIntervalId = window.setInterval(playMusicTick, ANTHEM_STEP_MS);
       }
     } else if (musicIntervalId !== null) {
       window.clearInterval(musicIntervalId);

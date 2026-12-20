@@ -303,73 +303,174 @@
             <div id="aim-reticle" class="aim-reticle" aria-hidden="true"></div>
             <div id="goal-impact-ring" class="goal-impact-ring" aria-hidden="true"></div>
 
-            <!-- Goalkeeper Figure -->
+            <!-- Realistic Pro Goalkeeper Figure -->
             <div
               id="goalkeeper"
               class="goalkeeper"
               data-keeper-pos="center"
               data-keeper-state="idle"
               data-keeper-height="mid"
-              data-keeper-speed="normal"
+              data-keeper-speed="level-1"
               aria-hidden="true"
             >
               <div class="keeper-shadow"></div>
-              <svg class="keeper-svg" viewBox="0 0 140 165">
+              <svg class="keeper-svg" viewBox="0 0 160 185">
                 <defs>
-                  <linearGradient id="jerseyGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#22d3ee" />
-                    <stop offset="100%" stop-color="#0284c7" />
+                  <linearGradient id="skinGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#f6cea1" />
+                    <stop offset="55%" stop-color="#e3ad78" />
+                    <stop offset="100%" stop-color="#be824c" />
                   </linearGradient>
-                  <linearGradient id="shortsGrad" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#334155" />
+                    <stop offset="45%" stop-color="#1e293b" />
+                    <stop offset="100%" stop-color="#090d16" />
+                  </linearGradient>
+                  <linearGradient id="jerseyGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#bef264" />
+                    <stop offset="42%" stop-color="#84cc16" />
+                    <stop offset="100%" stop-color="#3f6212" />
+                  </linearGradient>
+                  <linearGradient id="jerseyShoulder" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="#1e293b" />
                     <stop offset="100%" stop-color="#0f172a" />
                   </linearGradient>
-                  <linearGradient id="gloveGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#fde047" />
-                    <stop offset="100%" stop-color="#f59e0b" />
+                  <linearGradient id="sleeveGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#a3e635" />
+                    <stop offset="100%" stop-color="#4d7c0f" />
+                  </linearGradient>
+                  <linearGradient id="shortsGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1e293b" />
+                    <stop offset="65%" stop-color="#0f172a" />
+                    <stop offset="100%" stop-color="#020617" />
+                  </linearGradient>
+                  <linearGradient id="sockGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#4d7c0f" />
+                    <stop offset="40%" stop-color="#a3e635" />
+                    <stop offset="100%" stop-color="#365314" />
+                  </linearGradient>
+                  <linearGradient id="gloveLatex" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#ffffff" />
+                    <stop offset="55%" stop-color="#e2e8f0" />
+                    <stop offset="100%" stop-color="#94a3b8" />
+                  </linearGradient>
+                  <linearGradient id="gloveBack" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#fb923c" />
+                    <stop offset="100%" stop-color="#c2410c" />
                   </linearGradient>
                 </defs>
 
-                <!-- Legs & Socks -->
-                <rect x="49" y="109" width="14" height="36" rx="6" fill="#0f172a" />
-                <rect x="77" y="109" width="14" height="36" rx="6" fill="#0f172a" />
-                <rect x="49" y="124" width="14" height="20" rx="3" fill="#0ea5e9" />
-                <rect x="77" y="124" width="14" height="20" rx="3" fill="#0ea5e9" />
-                <!-- Cleats -->
-                <path d="M44 146c0-4 5-6 12-6h8v9c0 3-2 4-5 4H46c-2 0-2-3-2-7z" fill="#f8fafc" stroke="#0f172a" stroke-width="2" />
-                <path d="M96 146c0-4-5-6-12-6h-8v9c0 3 2 4 5 4h13c2 0 2-3 2-7z" fill="#f8fafc" stroke="#0f172a" stroke-width="2" />
+                <!-- Athletic Legs & Knees (realistic muscle shading) -->
+                <path d="M56 116 C54 128 53 136 54 148 L67 148 C68 136 69 128 69 116 Z" fill="url(#skinGrad)" stroke="#3b2613" stroke-width="0.9" />
+                <path d="M91 116 C91 128 92 136 93 148 L106 148 C107 136 106 128 104 116 Z" fill="url(#skinGrad)" stroke="#3b2613" stroke-width="0.9" />
+                <!-- Knee shading -->
+                <ellipse cx="60.5" cy="133" rx="5.5" ry="4" fill="rgba(160,98,52,0.28)" />
+                <ellipse cx="99.5" cy="133" rx="5.5" ry="4" fill="rgba(160,98,52,0.28)" />
 
-                <!-- Shorts -->
-                <path d="M47 91h46l5 25H74l-4-11-4 11H42l5-25z" fill="url(#shortsGrad)" stroke="#090f18" stroke-width="2" stroke-linejoin="round" />
+                <!-- Long Striped Match Socks with Shin Guards -->
+                <path d="M53 136 L68 136 L67 162 L54 162 Z" fill="url(#sockGrad)" stroke="#1a2e05" stroke-width="1" />
+                <path d="M92 136 L107 136 L106 162 L93 162 Z" fill="url(#sockGrad)" stroke="#1a2e05" stroke-width="1" />
+                <rect x="53" y="139" width="15" height="3.2" fill="#0f172a" />
+                <rect x="53.3" y="144" width="14.4" height="2" fill="#ffffff" opacity="0.82" />
+                <rect x="92" y="139" width="15" height="3.2" fill="#0f172a" />
+                <rect x="92.3" y="144" width="14.4" height="2" fill="#ffffff" opacity="0.82" />
 
-                <!-- Outstretched Arms -->
-                <path d="M46 57L22 44" stroke="#0284c7" stroke-width="14" stroke-linecap="round" />
-                <path d="M94 57L118 44" stroke="#0284c7" stroke-width="14" stroke-linecap="round" />
-                <path d="M46 57L22 44" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" opacity="0.55" />
-                <path d="M94 57L118 44" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" opacity="0.55" />
-
-                <!-- Goalkeeper Gloves -->
+                <!-- Pro Laced Football Cleats with Studs -->
                 <g>
-                  <rect x="8" y="30" width="20" height="22" rx="8" transform="rotate(-18 18 41)" fill="url(#gloveGrad)" stroke="#0f172a" stroke-width="2" />
-                  <rect x="112" y="30" width="20" height="22" rx="8" transform="rotate(18 122 41)" fill="url(#gloveGrad)" stroke="#0f172a" stroke-width="2" />
+                  <!-- Left Boot -->
+                  <path d="M44 166 C44 160 50 157 59 157 L68 157 L68 168 C68 171 65 172 60 172 L47 172 C44 172 44 169 44 166 Z" fill="#111827" stroke="#020617" stroke-width="1.3" />
+                  <path d="M47 163 C52 161 59 161 65 162" stroke="#a3e635" stroke-width="2" fill="none" stroke-linecap="round" />
+                  <rect x="47" y="172" width="3" height="2.6" rx="1" fill="#cbd5e1" />
+                  <rect x="54" y="172" width="3" height="2.6" rx="1" fill="#cbd5e1" />
+                  <rect x="62" y="172" width="3" height="2.6" rx="1" fill="#cbd5e1" />
+                  <!-- Right Boot -->
+                  <path d="M116 166 C116 160 110 157 101 157 L92 157 L92 168 C92 171 95 172 100 172 L113 172 C116 172 116 169 116 166 Z" fill="#111827" stroke="#020617" stroke-width="1.3" />
+                  <path d="M113 163 C108 161 101 161 95 162" stroke="#a3e635" stroke-width="2" fill="none" stroke-linecap="round" />
+                  <rect x="110" y="172" width="3" height="2.6" rx="1" fill="#cbd5e1" />
+                  <rect x="103" y="172" width="3" height="2.6" rx="1" fill="#cbd5e1" />
+                  <rect x="95" y="172" width="3" height="2.6" rx="1" fill="#cbd5e1" />
                 </g>
 
-                <!-- Torso / Jersey -->
-                <path d="M46 49c0-5 5-8 10-8h28c5 0 10 3 10 8l3 44H43l3-44z" fill="url(#jerseyGrad)" stroke="#082f49" stroke-width="2.2" stroke-linejoin="round" />
-                <!-- Jersey stripe & number 1 -->
-                <path d="M55 42h30v51H55z" fill="rgba(255,255,255,0.12)" />
-                <text x="70" y="76" text-anchor="middle" font-size="22" font-weight="800" fill="#f8fafc" font-family="system-ui, sans-serif">1</text>
+                <!-- Athletic Goalkeeper Shorts with Trim -->
+                <path d="M55 98 L105 98 L111 124 L84 124 L80 110 L76 124 L49 124 Z" fill="url(#shortsGrad)" stroke="#020617" stroke-width="1.6" stroke-linejoin="round" />
+                <path d="M52 121 L76 121 M84 121 L108 121" stroke="#a3e635" stroke-width="2.2" />
+                <path d="M54 102 L51 119 M106 102 L109 119" stroke="rgba(255,255,255,0.16)" stroke-width="1.8" />
 
-                <!-- Neck & Head -->
-                <rect x="63" y="32" width="14" height="12" rx="4" fill="#f1c27d" />
-                <circle cx="70" cy="24" r="14" fill="#f1c27d" stroke="#1e293b" stroke-width="2" />
-                <!-- Hair -->
-                <path d="M56 22c0-9 6-14 14-14s14 5 14 14c-3-4-8-6-14-6s-11 2-14 6z" fill="#1e293b" />
-                <!-- Eyes & determined brow -->
-                <circle cx="65" cy="24" r="1.8" fill="#0f172a" />
-                <circle cx="75" cy="24" r="1.8" fill="#0f172a" />
-                <path d="M62 20.5l4.5 1.2M78 20.5l-4.5 1.2" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round" />
-                <path d="M66 30h8" stroke="#7c4a2d" stroke-width="1.8" stroke-linecap="round" />
+                <!-- Muscular Outstretched Arms & Forearms -->
+                <g>
+                  <!-- Left Sleeve & Forearm -->
+                  <path d="M54 57 Q40 54 27 45" stroke="#1a2e05" stroke-width="16" stroke-linecap="round" fill="none" />
+                  <path d="M54 57 Q40 54 27 45" stroke="url(#sleeveGrad)" stroke-width="13" stroke-linecap="round" fill="none" />
+                  <path d="M52 54 Q40 51 29 44" stroke="rgba(255,255,255,0.28)" stroke-width="4" stroke-linecap="round" fill="none" />
+                  <!-- Right Sleeve & Forearm -->
+                  <path d="M106 57 Q120 54 133 45" stroke="#1a2e05" stroke-width="16" stroke-linecap="round" fill="none" />
+                  <path d="M106 57 Q120 54 133 45" stroke="url(#sleeveGrad)" stroke-width="13" stroke-linecap="round" fill="none" />
+                  <path d="M108 54 Q120 51 131 44" stroke="rgba(255,255,255,0.28)" stroke-width="4" stroke-linecap="round" fill="none" />
+                </g>
+
+                <!-- Articulated Fingered Pro Match Gloves -->
+                <g>
+                  <!-- Left Glove -->
+                  <g transform="translate(21,39) rotate(-26)">
+                    <rect x="-5" y="4" width="12" height="5" rx="2" fill="#0f172a" />
+                    <path d="M-8 4 C-9 -6 -6 -13 -1 -14 C4 -15 9 -10 9 -2 L8 5 Z" fill="url(#gloveLatex)" stroke="#1e293b" stroke-width="1.3" />
+                    <!-- Padded grip fingers -->
+                    <rect x="-7" y="-17" width="3.2" height="9" rx="1.6" fill="url(#gloveBack)" stroke="#1e293b" stroke-width="0.9" />
+                    <rect x="-3" y="-19" width="3.4" height="10" rx="1.7" fill="url(#gloveBack)" stroke="#1e293b" stroke-width="0.9" />
+                    <rect x="1.2" y="-18" width="3.3" height="10" rx="1.6" fill="url(#gloveBack)" stroke="#1e293b" stroke-width="0.9" />
+                    <rect x="5" y="-15" width="3" height="8.5" rx="1.5" fill="url(#gloveBack)" stroke="#1e293b" stroke-width="0.9" />
+                    <!-- Thumb -->
+                    <rect x="8" y="-8" width="4" height="9" rx="2" transform="rotate(34 10 -3)" fill="url(#gloveLatex)" stroke="#1e293b" stroke-width="0.9" />
+                  </g>
+                  <!-- Right Glove -->
+                  <g transform="translate(139,39) rotate(26) scale(-1,1)">
+                    <rect x="-5" y="4" width="12" height="5" rx="2" fill="#0f172a" />
+                    <path d="M-8 4 C-9 -6 -6 -13 -1 -14 C4 -15 9 -10 9 -2 L8 5 Z" fill="url(#gloveLatex)" stroke="#1e293b" stroke-width="1.3" />
+                    <rect x="-7" y="-17" width="3.2" height="9" rx="1.6" fill="url(#gloveBack)" stroke="#1e293b" stroke-width="0.9" />
+                    <rect x="-3" y="-19" width="3.4" height="10" rx="1.7" fill="url(#gloveBack)" stroke="#1e293b" stroke-width="0.9" />
+                    <rect x="1.2" y="-18" width="3.3" height="10" rx="1.6" fill="url(#gloveBack)" stroke="#1e293b" stroke-width="0.9" />
+                    <rect x="5" y="-15" width="3" height="8.5" rx="1.5" fill="url(#gloveBack)" stroke="#1e293b" stroke-width="0.9" />
+                    <rect x="8" y="-8" width="4" height="9" rx="2" transform="rotate(34 10 -3)" fill="url(#gloveLatex)" stroke="#1e293b" stroke-width="0.9" />
+                  </g>
+                </g>
+
+                <!-- Pro Goalkeeper Torso / Jersey -->
+                <path d="M52 53 C53 46 60 43 68 43 L92 43 C100 43 107 46 108 53 L105 100 L55 100 Z" fill="url(#jerseyGrad)" stroke="#1a2e05" stroke-width="1.8" stroke-linejoin="round" />
+                <!-- Dark shoulder accent panels -->
+                <path d="M52 53 C53 46 60 43 66 43 L62 60 L51 58 Z" fill="url(#jerseyShoulder)" />
+                <path d="M108 53 C107 46 100 43 94 43 L98 60 L109 58 Z" fill="url(#jerseyShoulder)" />
+                <!-- Subtle chest chevron pattern -->
+                <path d="M57 68 L80 78 L103 68 L103 74 L80 84 L57 74 Z" fill="rgba(255,255,255,0.16)" />
+                <path d="M57 79 L80 89 L103 79 L103 84 L80 94 L57 84 Z" fill="rgba(0,0,0,0.09)" />
+                <!-- V-Collar -->
+                <path d="M68 43 L80 54 L92 43 Z" fill="#0f172a" />
+                <path d="M71 43 L80 51 L89 43" fill="none" stroke="#bef264" stroke-width="1.5" />
+                <!-- Club Crest -->
+                <path d="M90 54 L97 56 L96 63 L93 66 L90 63 Z" fill="#0f172a" stroke="#fde047" stroke-width="1.1" />
+                <!-- Outlined Shirt Number 1 -->
+                <text x="74" y="83" text-anchor="middle" font-size="25" font-weight="900" fill="#0f172a" stroke="#ffffff" stroke-width="1.4" paint-order="stroke" font-family="system-ui, sans-serif">1</text>
+
+                <!-- Neck & Jawline Shadow -->
+                <rect x="72" y="34" width="16" height="12" rx="4" fill="url(#skinGrad)" />
+                <path d="M72 39 Q80 44 88 39 L88 43 L72 43 Z" fill="rgba(120,68,28,0.34)" />
+
+                <!-- Ears -->
+                <ellipse cx="64.5" cy="26" rx="2.6" ry="4" fill="#d99f6b" stroke="#5a361a" stroke-width="0.9" />
+                <ellipse cx="95.5" cy="26" rx="2.6" ry="4" fill="#d99f6b" stroke="#5a361a" stroke-width="0.9" />
+
+                <!-- Head & Athletic Face -->
+                <path d="M65.5 23 C65.5 13 71.5 9 80 9 C88.5 9 94.5 13 94.5 23 C94.5 32 88.5 39 80 39 C71.5 39 65.5 32 65.5 23 Z" fill="url(#skinGrad)" stroke="#4a2e16" stroke-width="1.4" />
+                <!-- Textured Hair with Floodlight Highlight -->
+                <path d="M65 21 C64 11 71 6 80 6 C89 6 96 11 95 21 C92 16 87 13 80 13 C73 13 68 16 65 21 Z" fill="url(#hairGrad)" />
+                <path d="M70 11 C74 8 83 8 88 11" stroke="rgba(148,163,184,0.45)" stroke-width="2" fill="none" stroke-linecap="round" />
+                <!-- Focused Eyes, Brows, Nose & Determined Mouth -->
+                <ellipse cx="74" cy="24" rx="2.2" ry="1.6" fill="#ffffff" />
+                <ellipse cx="86" cy="24" rx="2.2" ry="1.6" fill="#ffffff" />
+                <circle cx="74" cy="24" r="1.25" fill="#0f172a" />
+                <circle cx="86" cy="24" r="1.25" fill="#0f172a" />
+                <path d="M70.5 20.5 L77.5 21.8 M89.5 20.5 L82.5 21.8" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" />
+                <path d="M80 24.5 L79 29 L81.5 29" stroke="#9e6739" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M75.5 33 Q80 34.6 84.5 33" stroke="#7c4a2d" stroke-width="1.7" fill="none" stroke-linecap="round" />
               </svg>
             </div>
           </div>
@@ -396,25 +497,65 @@
           <!-- Kick-Off Burst Puff at Penalty Spot -->
           <div id="kick-burst" class="kick-burst" aria-hidden="true"></div>
 
-          <!-- Football on the Penalty Spot -->
+          <!-- Realistic 3D Match Football on the Penalty Spot -->
           <div id="ball-anchor" class="ball-anchor" data-in-flight="false" aria-hidden="true">
             <div id="ball-shadow" class="ball-shadow"></div>
-            <svg id="soccer-ball" class="soccer-ball" viewBox="0 0 64 64">
+            <svg id="soccer-ball" class="soccer-ball" viewBox="0 0 80 80">
               <defs>
-                <radialGradient id="ballGrad" cx="35%" cy="30%" r="68%">
+                <clipPath id="ballClip">
+                  <circle cx="40" cy="40" r="35" />
+                </clipPath>
+                <radialGradient id="ballLeather" cx="38%" cy="32%" r="68%">
                   <stop offset="0%" stop-color="#ffffff" />
-                  <stop offset="68%" stop-color="#e2e8f0" />
-                  <stop offset="100%" stop-color="#94a3b8" />
+                  <stop offset="48%" stop-color="#f1f5f9" />
+                  <stop offset="82%" stop-color="#cbd5e1" />
+                  <stop offset="100%" stop-color="#64748b" />
+                </radialGradient>
+                <radialGradient id="panelDark" cx="35%" cy="30%" r="75%">
+                  <stop offset="0%" stop-color="#334155" />
+                  <stop offset="55%" stop-color="#111827" />
+                  <stop offset="100%" stop-color="#020617" />
+                </radialGradient>
+                <radialGradient id="panelAccent" cx="40%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#fde047" />
+                  <stop offset="100%" stop-color="#ca8a04" />
                 </radialGradient>
               </defs>
-              <circle cx="32" cy="32" r="29" fill="url(#ballGrad)" stroke="#1e293b" stroke-width="2.2" />
-              <polygon points="32,19 42,27 38,39 26,39 22,27" fill="#111827" />
-              <path d="M32 19V5M42 27l14-4M38 39l10 13M26 39L16 52M22 27L8 23" stroke="#1e293b" stroke-width="2.2" />
-              <polygon points="24,4 40,4 32,11" fill="#111827" opacity="0.85" />
-              <polygon points="56,16 61,28 53,27" fill="#111827" opacity="0.85" />
-              <polygon points="8,16 3,28 11,27" fill="#111827" opacity="0.85" />
-              <ellipse cx="23" cy="18" rx="7" ry="4" fill="rgba(255,255,255,0.55)" transform="rotate(-24 23 18)" />
+
+              <!-- Base spherical leather body -->
+              <circle cx="40" cy="40" r="35" fill="url(#ballLeather)" stroke="#1e293b" stroke-width="1.6" />
+
+              <!-- Clipped 3D-curved stitched panels -->
+              <g clip-path="url(#ballClip)">
+                <!-- Recessed seam grid -->
+                <g stroke="#475569" stroke-width="1.4" stroke-linejoin="round" fill="none" opacity="0.72">
+                  <path d="M40 24 L40 4 M55 34 L73 25 M49 52 L64 70 M31 52 L16 70 M25 34 L7 25" />
+                  <path d="M22 10 Q40 16 58 10" />
+                  <path d="M72 48 Q64 38 72 25" />
+                  <path d="M8 48 Q16 38 8 25" />
+                  <path d="M22 70 Q40 62 58 70" />
+                </g>
+
+                <!-- Modern gold tournament seam accents -->
+                <g stroke="url(#panelAccent)" stroke-width="2" fill="none" opacity="0.82" stroke-linecap="round">
+                  <path d="M25 34 L40 24 L55 34" />
+                  <path d="M31 52 Q40 57 49 52" />
+                </g>
+
+                <!-- Center pentagon -->
+                <polygon points="40,24 55,34 49,52 31,52 25,34" fill="url(#panelDark)" stroke="#0f172a" stroke-width="1.4" />
+                <polygon points="40,27 51.5,34.8 47.2,49.2 32.8,49.2 28.5,34.8" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+
+                <!-- Curving outer pentagons -->
+                <polygon points="27,3 53,3 48,11 40,14 32,11" fill="url(#panelDark)" />
+                <polygon points="73,19 78,36 69,39 64,28 67,20" fill="url(#panelDark)" />
+                <polygon points="7,19 2,36 11,39 16,28 13,20" fill="url(#panelDark)" />
+                <polygon points="56,77 70,66 64,58 53,61 50,70" fill="url(#panelDark)" />
+                <polygon points="24,77 10,66 16,58 27,61 30,70" fill="url(#panelDark)" />
+              </g>
             </svg>
+            <!-- Stationary floodlight specular sheen & green turf bounce light -->
+            <div class="ball-lighting"></div>
           </div>
 
           <!-- Goal / Save Outcome Banner -->
