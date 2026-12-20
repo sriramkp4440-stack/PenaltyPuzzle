@@ -11,6 +11,7 @@ PenaltyPuzzle/
 │   └── style.css       # Game styling and layout
 ├── js/
 │   ├── audio.js        # Web Audio sound effects & volume control
+│   ├── football.js     # Ball positioning, aiming, shot power, and flight physics
 │   └── main.js         # Core UI, menu navigation, settings, and input controller
 ├── assets/
 │   ├── images/         # Sprites, backgrounds, and UI graphics
@@ -18,6 +19,13 @@ PenaltyPuzzle/
 ├── .gitignore          # Ignored local/editor files
 └── README.md           # Project documentation
 ```
+
+## Football Shooting Mechanics
+
+- **Football positioning:** Anchored on the penalty spot with a ground contact shadow that tracks horizontally and scales with height, resetting smoothly after each shot.
+- **Shot direction:** Aim precisely anywhere inside the goal mouth (mouse click/drag or touch tap/drag), use `Left`/`Center`/`Right` buttons, or press `A`/`W`/`D` and Arrow keys — with a live curved SVG trajectory preview and target crosshair.
+- **Shot power:** Control power (`25%–100%`) via the Shot Power meter slider, swipe/drag length from the pitch/ball, `Q`/`E` or `-`/`+` keys, or by **holding Shoot / `Space` / `Enter`** to charge.
+- **Ball animation:** 60fps quadratic Bezier flight with perspective scaling, directional spin, fading motion trail, power-scaled kick audio, net-impact ring, and subtle net shake.
 
 ## Main Menu & Navigation
 

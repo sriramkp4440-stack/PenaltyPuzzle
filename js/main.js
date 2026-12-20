@@ -8,7 +8,9 @@
   const ZONES = ["left", "center", "right"];
   const DIFFICULTIES = ["easy", "normal", "hard"];
   const SETTINGS_STORAGE_KEY = "penalty_puzzle_settings_v1";
-  const SWIPE_THRESHOLD_PX = 36;
+  const SWIPE_THRESHOLD_PX = 28;
+  const SWIPE_SHOOT_DY_PX = 44;
+  const HOLD_CHARGE_DELAY_MS = 180;
   const BLOCKED_SCROLL_KEYS = new Set([
     "ArrowUp",
     "ArrowDown",
@@ -44,11 +46,20 @@
 
   const elements = {};
   let lastModalOpener = null;
+  let football = null;
+  let holdTimerId = null;
+  let holdActive = false;
+  let suppressNextShootClick = false;
+  let keyHoldActive = false;
+  let keyHoldTimerId = null;
 
   const pointerTracker = {
     activeId: null,
     startX: 0,
     startY: 0,
+    moved: false,
+    startedOnGoal: false,
+    dragAimed: false,
   };
 
   function getAudio() {
@@ -147,10 +158,14 @@
     elements.exitBackButton = document.getElementById("exit-back-btn");
 
     elements.goalkeeper = document.getElementById("goalkeeper");
+    elements.goalZonesContainer = document.querySelector(".goal-zones");
     elements.goalZones = Array.from(document.querySelectorAll(".goal-zone"));
     elements.zoneButtons = Array.from(document.querySelectorAll(".zone-btn"));
     elements.shootButton = document.getElementById("shoot-btn");
     elements.resetButton = document.getElementById("reset-btn");
+    elements.powerSlider = document.getElementById("power-slider");
+    elements.powerFill = document.getElementById("power-fill");
+    elements.powerValue = document.getElementById("power-value");
   }
 
   function detectDeviceType() {
@@ -318,6 +333,51 @@
     }
   }
 
+  function updatePowerUI(power) {
+    const minP = football ? football.MIN_POWER : 25;
+    const maxP = football ? football.MAX_POWER : 100;
+    const pct = Math.min(100, Math.max(0, ((power - minP) / (maxP - minP)) * 100));
+
+    if (elements.powerSlider) {
+      elements.powerSlider.value = String(power);
+    }
+    if (elements.powerFill) {
+      elements.powerFill.style.width = pct.toFixed(1) + "%";
+    }
+    if (elements.powerValue) {
+      elements.powerValue.textContent = power + "%";
+    }
+  }
+
+  function formatShotLabel(shot) {
+    if (!shot) {
+      return "Shot fired!";
+    }
+    const powerTag =
+      shot.power >= 88 ? "Rocket" : shot.power >= 62 ? "Driven" : "Placed";
+    const heightTag = shot.aimY < 0.32 ? "high " : shot.aimY > 0.68 ? "low " : "";
+    return powerTag + " " + heightTag + shot.zone + " (" + shot.power + "%)";
+  }
+
+  function clearShootChargeState() {
+    if (holdTimerId !== null) {
+      window.clearTimeout(holdTimerId);
+      holdTimerId = null;
+    }
+    if (keyHoldTimerId !== null) {
+      window.clearTimeout(keyHoldTimerId);
+      keyHoldTimerId = null;
+    }
+    holdActive = false;
+    keyHoldActive = false;
+    if (football) {
+      football.stopPowerCharge();
+    }
+    if (elements.shootButton) {
+      elements.shootButton.classList.remove("is-charging");
+    }
+  }
+
   function setStatus(message) {
     if (elements.statusMessage) {
       elements.statusMessage.textContent = message;
@@ -408,10 +468,17 @@
   function startGame() {
     closeAllModals(false);
     lastModalOpener = null;
+    clearShootChargeState();
     setScreen("game");
     setGameplayActive(true);
     setKeeperPosition("center");
-    setStatus("Pick a corner and take the penalty!");
+    if (football) {
+      football.reset(false);
+      window.requestAnimationFrame(() => {
+        football.renderTrajectory();
+      });
+    }
+    setStatus("Aim on the goal or swipe up from the ball to shoot!");
     playSfx("playStart");
     if (elements.gameContainer) {
       elements.gameContainer.focus({ preventScroll: true });
@@ -422,6 +489,10 @@
   function showMenu() {
     closeAllModals(false);
     lastModalOpener = null;
+    clearShootChargeState();
+    if (football) {
+      football.reset(false);
+    }
     setScreen("menu");
     playSfx("playClick");
     if (elements.playButton) {
@@ -572,13 +643,19 @@
     if (!ZONES.includes(zone)) {
       return;
     }
+    if (football && football.state.isShooting) {
+      return;
+    }
     gameState.selectedZone = zone;
     if (source) {
       setActiveInput(source);
     }
+    if (football) {
+      football.setZone(zone, { source });
+    }
     updateSelectionUI();
     playSfx("playAim");
-    setStatus("Aimed " + zone + ". Ready to shoot!");
+    setStatus("Aimed " + formatLabel(zone) + ". Tap Shoot or swipe up!");
     dispatchGameInput("zone", { zone });
   }
 
@@ -586,21 +663,43 @@
     if (source) {
       setActiveInput(source);
     }
+    if (football && football.state.isShooting) {
+      return;
+    }
     if (!gameState.selectedZone) {
-      setStatus("Pick Left, Center, or Right first.");
+      setStatus("Pick Left, Center, or Right on the goal first.");
       playSfx("playClick");
       return;
     }
+
+    if (football) {
+      const started = football.shoot({ source });
+      if (!started) {
+        return;
+      }
+      gameState.attempts += 1;
+      updateHud();
+      const shot = football.state.lastShot;
+      const powerRatio = shot ? shot.power / 100 : 0.72;
+      const audio = getAudio();
+      if (audio && typeof audio.playKick === "function") {
+        audio.playKick(powerRatio);
+      } else {
+        playSfx("playShoot");
+      }
+      setStatus(formatShotLabel(shot) + "!");
+      dispatchGameInput("shoot", {
+        zone: gameState.selectedZone,
+        power: shot ? shot.power : football.state.power,
+        aimX: shot ? shot.aimX : football.state.aimX,
+        aimY: shot ? shot.aimY : football.state.aimY,
+      });
+      return;
+    }
+
     gameState.attempts += 1;
     updateHud();
     playSfx("playShoot");
-    setStatus(
-      "Shot aimed " +
-        gameState.selectedZone +
-        " (" +
-        gameState.attempts +
-        " total). Ready for match rules."
-    );
     dispatchGameInput("shoot", { zone: gameState.selectedZone });
   }
 
@@ -608,11 +707,15 @@
     if (source) {
       setActiveInput(source);
     }
+    clearShootChargeState();
     gameState.selectedZone = null;
+    if (football) {
+      football.reset(true);
+    }
     setKeeperPosition("center");
     updateSelectionUI();
     playSfx("playReset");
-    setStatus("Ready for kickoff. Pick a target zone.");
+    setStatus("Ready for kickoff. Aim at the goal.");
     dispatchGameInput("reset", { zone: null });
   }
 
@@ -643,8 +746,12 @@
         if (!gameState.gameplayActive) {
           return;
         }
-        // Allow scrolling inside open modal dialogs on small screens
-        if (event.target && event.target.closest && event.target.closest(".modal-card")) {
+        // Allow scrolling inside open modal dialogs and dragging the power slider
+        if (
+          event.target &&
+          event.target.closest &&
+          (event.target.closest(".modal-card") || event.target.closest(".power-bar"))
+        ) {
           return;
         }
         event.preventDefault();
@@ -806,8 +913,77 @@
       });
     });
 
+    if (elements.powerSlider) {
+      elements.powerSlider.addEventListener("input", (event) => {
+        if (football) {
+          football.setPower(event.target.value);
+        } else {
+          updatePowerUI(Number(event.target.value));
+        }
+      });
+    }
+
     if (elements.shootButton) {
+      elements.shootButton.addEventListener("pointerdown", () => {
+        if (gameState.screen !== "game" || gameState.activeModal) {
+          return;
+        }
+        if (football && football.state.isShooting) {
+          return;
+        }
+        if (!gameState.selectedZone) {
+          return;
+        }
+        suppressNextShootClick = false;
+        holdTimerId = window.setTimeout(() => {
+          holdTimerId = null;
+          holdActive = true;
+          suppressNextShootClick = true;
+          if (elements.shootButton) {
+            elements.shootButton.classList.add("is-charging");
+          }
+          setStatus("Charging shot power... release to strike!");
+          if (football) {
+            football.startPowerCharge();
+          }
+        }, HOLD_CHARGE_DELAY_MS);
+      });
+
+      const releaseCharge = () => {
+        if (holdTimerId !== null) {
+          window.clearTimeout(holdTimerId);
+          holdTimerId = null;
+        }
+        if (holdActive) {
+          holdActive = false;
+          if (elements.shootButton) {
+            elements.shootButton.classList.remove("is-charging");
+          }
+          if (football) {
+            football.stopPowerCharge();
+          }
+          triggerShoot(gameState.primaryInput);
+        }
+      };
+
+      elements.shootButton.addEventListener("pointerup", releaseCharge);
+      elements.shootButton.addEventListener("pointercancel", () => {
+        clearShootChargeState();
+      });
+      elements.shootButton.addEventListener("pointerleave", () => {
+        if (holdActive) {
+          releaseCharge();
+        } else if (holdTimerId !== null) {
+          window.clearTimeout(holdTimerId);
+          holdTimerId = null;
+        }
+      });
+
       elements.shootButton.addEventListener("click", () => {
+        if (suppressNextShootClick) {
+          suppressNextShootClick = false;
+          return;
+        }
         triggerShoot(gameState.primaryInput);
       });
     }
@@ -817,6 +993,19 @@
         resetSelection(gameState.primaryInput);
       });
     }
+  }
+
+  function isClientPointInGoal(clientX, clientY) {
+    if (!elements.goalZonesContainer) {
+      return false;
+    }
+    const rect = elements.goalZonesContainer.getBoundingClientRect();
+    return (
+      clientX >= rect.left - 8 &&
+      clientX <= rect.right + 8 &&
+      clientY >= rect.top - 8 &&
+      clientY <= rect.bottom + 8
+    );
   }
 
   function bindPitchPointers() {
@@ -829,10 +1018,21 @@
       if (gameState.screen !== "game" || gameState.activeModal) {
         return;
       }
+      if (football && football.state.isShooting) {
+        return;
+      }
+      const source = event.pointerType === "touch" ? "touch" : "mouse";
       pointerTracker.activeId = event.pointerId;
       pointerTracker.startX = event.clientX;
       pointerTracker.startY = event.clientY;
-      setActiveInput(event.pointerType === "touch" ? "touch" : "mouse");
+      pointerTracker.moved = false;
+      pointerTracker.dragAimed = false;
+      pointerTracker.startedOnGoal = isClientPointInGoal(event.clientX, event.clientY);
+      setActiveInput(source);
+
+      if (pointerTracker.startedOnGoal && football) {
+        football.updateAimFromClientPoint(event.clientX, event.clientY, source);
+      }
 
       if (container.setPointerCapture) {
         try {
@@ -843,15 +1043,66 @@
       }
     });
 
+    container.addEventListener("pointermove", (event) => {
+      if (pointerTracker.activeId !== event.pointerId || !football) {
+        return;
+      }
+      const dx = event.clientX - pointerTracker.startX;
+      const dy = event.clientY - pointerTracker.startY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist >= 10) {
+        pointerTracker.moved = true;
+      }
+
+      const source = event.pointerType === "touch" ? "touch" : "mouse";
+
+      if (pointerTracker.startedOnGoal) {
+        football.updateAimFromClientPoint(event.clientX, event.clientY, source);
+      } else if (pointerTracker.moved && pointerTracker.startY - event.clientY >= 16) {
+        pointerTracker.dragAimed = football.updateAimFromDrag(
+          pointerTracker.startX,
+          pointerTracker.startY,
+          event.clientX,
+          event.clientY,
+          source
+        );
+      }
+    });
+
     container.addEventListener("pointerup", (event) => {
       if (pointerTracker.activeId !== event.pointerId) {
         return;
       }
       const dx = event.clientX - pointerTracker.startX;
       const dy = event.clientY - pointerTracker.startY;
-      pointerTracker.activeId = null;
-
+      const startedOnGoal = pointerTracker.startedOnGoal;
+      const dragAimed = pointerTracker.dragAimed;
       const source = event.pointerType === "touch" ? "touch" : "mouse";
+
+      pointerTracker.activeId = null;
+      pointerTracker.moved = false;
+      pointerTracker.dragAimed = false;
+      pointerTracker.startedOnGoal = false;
+
+      if (football) {
+        football.endDrag();
+      }
+
+      if (startedOnGoal) {
+        if (football) {
+          football.updateAimFromClientPoint(event.clientX, event.clientY, source);
+        }
+        playSfx("playAim");
+        setStatus("Target locked (" + formatLabel(gameState.selectedZone || "center") + "). Tap Shoot!");
+        return;
+      }
+
+      // Swipe upward from ball/pitch launches shot with drag direction & power
+      if (dragAimed && -dy >= SWIPE_SHOOT_DY_PX) {
+        triggerShoot(source);
+        return;
+      }
 
       if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
         selectZone(dx < 0 ? "left" : "right", source);
@@ -868,6 +1119,12 @@
 
     container.addEventListener("pointercancel", () => {
       pointerTracker.activeId = null;
+      pointerTracker.moved = false;
+      pointerTracker.dragAimed = false;
+      pointerTracker.startedOnGoal = false;
+      if (football) {
+        football.endDrag();
+      }
     });
   }
 
@@ -911,12 +1168,36 @@
         selectZone("center", "keyboard");
       } else if (key === "arrowright" || key === "d") {
         selectZone("right", "keyboard");
+      } else if (key === "+" || key === "=" || key === "e") {
+        if (football) {
+          football.adjustPower(5);
+        }
+      } else if (key === "-" || key === "_" || key === "q") {
+        if (football) {
+          football.adjustPower(-5);
+        }
       } else if (key === " " || key === "enter") {
         if (targetTag === "BUTTON") {
           setActiveInput("keyboard");
           return;
         }
-        triggerShoot("keyboard");
+        if (event.repeat || keyHoldTimerId !== null || keyHoldActive) {
+          return;
+        }
+        setActiveInput("keyboard");
+        if (football && gameState.selectedZone && !football.state.isShooting) {
+          keyHoldTimerId = window.setTimeout(() => {
+            keyHoldTimerId = null;
+            keyHoldActive = true;
+            if (elements.shootButton) {
+              elements.shootButton.classList.add("is-charging");
+            }
+            setStatus("Charging shot power... release to strike!");
+            football.startPowerCharge();
+          }, HOLD_CHARGE_DELAY_MS);
+        } else {
+          triggerShoot("keyboard");
+        }
       } else if (key === "escape") {
         if (gameState.selectedZone) {
           resetSelection("keyboard");
@@ -925,20 +1206,79 @@
         }
       }
     });
+
+    document.addEventListener("keyup", (event) => {
+      const key = event.key.toLowerCase();
+      if (key !== " " && key !== "enter") {
+        return;
+      }
+      if (keyHoldTimerId !== null) {
+        window.clearTimeout(keyHoldTimerId);
+        keyHoldTimerId = null;
+        triggerShoot("keyboard");
+      } else if (keyHoldActive) {
+        keyHoldActive = false;
+        if (elements.shootButton) {
+          elements.shootButton.classList.remove("is-charging");
+        }
+        if (football) {
+          football.stopPowerCharge();
+        }
+        triggerShoot("keyboard");
+      }
+    });
   }
 
   function bindResizeListeners() {
-    window.addEventListener("resize", updateViewportState, { passive: true });
-    window.addEventListener("orientationchange", updateViewportState, { passive: true });
+    const handleViewportChange = () => {
+      updateViewportState();
+      if (football) {
+        football.handleResize();
+      }
+    };
+
+    window.addEventListener("resize", handleViewportChange, { passive: true });
+    window.addEventListener("orientationchange", handleViewportChange, { passive: true });
 
     if (window.visualViewport) {
-      window.visualViewport.addEventListener("resize", updateViewportState, { passive: true });
+      window.visualViewport.addEventListener("resize", handleViewportChange, { passive: true });
     }
+  }
+
+  function initFootball() {
+    if (!window.PenaltyFootball) {
+      return;
+    }
+    football = window.PenaltyFootball.createController({
+      onAimChange(info) {
+        gameState.selectedZone = info.zone;
+        updateSelectionUI();
+      },
+      onPowerChange(power) {
+        updatePowerUI(power);
+      },
+      onShotStart() {
+        // Sound & HUD updated in triggerShoot
+      },
+      onShotComplete(shot) {
+        playSfx("playNet");
+        setStatus("Ball hit " + shot.zone + " (" + shot.power + "% power)! Resetting ball...");
+      },
+      onBallReset() {
+        if (gameState.selectedZone) {
+          setStatus("Ready again! Adjust aim or tap Shoot.");
+        } else {
+          setStatus("Ready for kickoff. Aim at the goal.");
+        }
+      },
+    });
+    updatePowerUI(football.state.power);
   }
 
   function initGame() {
     cacheElements();
     gameState.settings = loadSettings();
+    initFootball();
     setGameplayActive(true);
     setScreen("menu");
     updateViewportState();
@@ -957,6 +1297,9 @@
 
   window.PenaltyPuzzle = {
     state: gameState,
+    get football() {
+      return football;
+    },
     startGame,
     showMenu,
     openInstructions,
@@ -971,6 +1314,7 @@
     toggleHints,
     resetSettings,
     selectZone,
+    setPower: (value) => (football ? football.setPower(value) : null),
     triggerShoot,
     resetSelection,
     setKeeperPosition,

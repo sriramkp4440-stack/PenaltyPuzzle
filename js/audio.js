@@ -74,8 +74,27 @@
   }
 
   function playShoot() {
-    playTone({ type: "sine", freq: 180, endFreq: 55, duration: 0.16, gain: 0.28 });
-    playTone({ type: "triangle", freq: 320, endFreq: 140, duration: 0.1, gain: 0.12, delay: 0.02 });
+    playKick(0.72);
+  }
+
+  function playKick(powerRatio) {
+    const p = Math.min(1, Math.max(0.25, Number(powerRatio) || 0.72));
+    const startFreq = 135 + p * 85;
+    const gain = 0.2 + p * 0.16;
+    playTone({ type: "sine", freq: startFreq, endFreq: 48, duration: 0.17, gain });
+    playTone({
+      type: "triangle",
+      freq: 260 + p * 120,
+      endFreq: 110,
+      duration: 0.09,
+      gain: 0.09 + p * 0.06,
+      delay: 0.015,
+    });
+  }
+
+  function playNet() {
+    playTone({ type: "triangle", freq: 240, endFreq: 120, duration: 0.11, gain: 0.11 });
+    playTone({ type: "sine", freq: 480, endFreq: 310, duration: 0.14, gain: 0.08, delay: 0.03 });
   }
 
   function playReset() {
@@ -105,6 +124,8 @@
     playAim,
     playStart,
     playShoot,
+    playKick,
+    playNet,
     playReset,
     playTest,
   };

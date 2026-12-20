@@ -244,6 +244,10 @@
               </div>
             </div>
 
+            <!-- Exact Aim Crosshair & Impact Ring -->
+            <div id="aim-reticle" class="aim-reticle" aria-hidden="true"></div>
+            <div id="goal-impact-ring" class="goal-impact-ring" aria-hidden="true"></div>
+
             <!-- Goalkeeper Figure -->
             <div id="goalkeeper" class="goalkeeper" data-keeper-pos="center" aria-hidden="true">
               <div class="keeper-shadow"></div>
@@ -307,10 +311,26 @@
             </div>
           </div>
 
+          <!-- Dynamic Trajectory Arc & Motion Trail -->
+          <svg id="trajectory-svg" class="trajectory-svg" aria-hidden="true">
+            <path
+              id="trajectory-path"
+              d=""
+              fill="none"
+              stroke="#fde047"
+              stroke-width="3.5"
+              stroke-dasharray="9 8"
+              stroke-linecap="round"
+              opacity="0"
+            />
+            <circle id="trajectory-dot" cx="0" cy="0" r="6" fill="#fde047" opacity="0" />
+          </svg>
+          <div id="shot-trail" class="shot-trail" aria-hidden="true"></div>
+
           <!-- Football on the Penalty Spot -->
-          <div class="ball-anchor" aria-hidden="true">
-            <div class="ball-shadow"></div>
-            <svg class="soccer-ball" viewBox="0 0 64 64">
+          <div id="ball-anchor" class="ball-anchor" data-in-flight="false" aria-hidden="true">
+            <div id="ball-shadow" class="ball-shadow"></div>
+            <svg id="soccer-ball" class="soccer-ball" viewBox="0 0 64 64">
               <defs>
                 <radialGradient id="ballGrad" cx="35%" cy="30%" r="68%">
                   <stop offset="0%" stop-color="#ffffff" />
@@ -336,67 +356,91 @@
         </div>
       </main>
 
-      <!-- Responsive Control Buttons -->
+      <!-- Responsive Control Buttons & Shot Power Meter -->
       <section class="controls-panel" aria-label="Shot controls">
-        <div class="zone-controls" role="group" aria-label="Target zones">
-          <button
-            type="button"
-            class="control-btn zone-btn"
-            data-action="zone"
-            data-zone="left"
-            aria-pressed="false"
-          >
-            <span class="btn-label">Left</span>
-            <span class="key-hint">A / ←</span>
-          </button>
-          <button
-            type="button"
-            class="control-btn zone-btn"
-            data-action="zone"
-            data-zone="center"
-            aria-pressed="false"
-          >
-            <span class="btn-label">Center</span>
-            <span class="key-hint">W / ↑</span>
-          </button>
-          <button
-            type="button"
-            class="control-btn zone-btn"
-            data-action="zone"
-            data-zone="right"
-            aria-pressed="false"
-          >
-            <span class="btn-label">Right</span>
-            <span class="key-hint">D / →</span>
-          </button>
+        <div class="power-bar" role="group" aria-label="Shot power">
+          <div class="power-label-row">
+            <label for="power-slider" class="power-title">Shot Power</label>
+            <span id="power-value" class="power-value">72%</span>
+          </div>
+          <div class="power-track-wrap">
+            <div class="power-fill-track" aria-hidden="true">
+              <div id="power-fill" class="power-fill" style="width: 62.6%;"></div>
+            </div>
+            <input
+              type="range"
+              id="power-slider"
+              class="power-slider"
+              min="25"
+              max="100"
+              step="1"
+              value="72"
+              aria-label="Shot power percentage"
+            />
+          </div>
         </div>
 
-        <div class="primary-controls">
-          <button
-            type="button"
-            id="shoot-btn"
-            class="control-btn primary-btn"
-            data-action="shoot"
-          >
-            <span class="btn-label">Shoot</span>
-            <span class="key-hint">Space / Enter</span>
-          </button>
-          <button
-            type="button"
-            id="reset-btn"
-            class="control-btn secondary-btn"
-            data-action="reset"
-          >
-            <span class="btn-label">Reset</span>
-            <span class="key-hint">Esc</span>
-          </button>
+        <div class="controls-buttons-row">
+          <div class="zone-controls" role="group" aria-label="Target zones">
+            <button
+              type="button"
+              class="control-btn zone-btn"
+              data-action="zone"
+              data-zone="left"
+              aria-pressed="false"
+            >
+              <span class="btn-label">Left</span>
+              <span class="key-hint">A / ←</span>
+            </button>
+            <button
+              type="button"
+              class="control-btn zone-btn"
+              data-action="zone"
+              data-zone="center"
+              aria-pressed="false"
+            >
+              <span class="btn-label">Center</span>
+              <span class="key-hint">W / ↑</span>
+            </button>
+            <button
+              type="button"
+              class="control-btn zone-btn"
+              data-action="zone"
+              data-zone="right"
+              aria-pressed="false"
+            >
+              <span class="btn-label">Right</span>
+              <span class="key-hint">D / →</span>
+            </button>
+          </div>
+
+          <div class="primary-controls">
+            <button
+              type="button"
+              id="shoot-btn"
+              class="control-btn primary-btn"
+              data-action="shoot"
+            >
+              <span class="btn-label">Shoot</span>
+              <span class="key-hint">Tap / Hold Space</span>
+            </button>
+            <button
+              type="button"
+              id="reset-btn"
+              class="control-btn secondary-btn"
+              data-action="reset"
+            >
+              <span class="btn-label">Reset</span>
+              <span class="key-hint">Esc</span>
+            </button>
+          </div>
         </div>
       </section>
     </div>
 
     <footer class="app-footer">
-      <span class="footer-desktop-hint">Click goal or press A/W/D · Arrows to aim · Space/Enter to shoot · Esc to reset</span>
-      <span class="footer-touch-hint">Tap or swipe the goal, or use the buttons below</span>
+      <span class="footer-desktop-hint">Click goal or drag up from ball to shoot · A/W/D to aim · +/- power · Hold Space to charge</span>
+      <span class="footer-touch-hint">Tap goal to aim · Swipe up from ball to shoot · Hold Shoot to charge power</span>
     </footer>
 
     <!-- Main Menu Overlay -->
@@ -530,10 +574,10 @@
       <div class="modal-card">
         <h2 id="instructions-modal-title">Instructions</h2>
         <ul class="help-list">
-          <li><strong>Aim your shot:</strong> Tap or click the <strong>Left</strong>, <strong>Center</strong>, or <strong>Right</strong> goal zone, swipe across the pitch, or press <code>A</code>/<code>←</code>, <code>W</code>/<code>↑</code>, <code>D</code>/<code>→</code>.</li>
-          <li><strong>Take the penalty:</strong> Press the golden <strong>Shoot</strong> button or hit <code>Space</code> / <code>Enter</code>.</li>
-          <li><strong>Reset aim:</strong> Press <strong>Reset</strong> or <code>Esc</code> to clear your target zone.</li>
-          <li><strong>Controls &amp; navigation:</strong> Use the top HUD buttons anytime to toggle sound, adjust settings, or return to the main menu.</li>
+          <li><strong>Aim your shot:</strong> Click/tap directly inside the goal mouth, drag upward from the ball, or press <code>A</code>/<code>←</code>, <code>W</code>/<code>↑</code>, <code>D</code>/<code>→</code>.</li>
+          <li><strong>Shot power:</strong> Use the <strong>Shot Power</strong> bar, swipe farther for more power, press <code>Q</code>/<code>E</code> (or <code>-</code>/<code>+</code>), or <strong>hold Shoot / Space</strong> to charge.</li>
+          <li><strong>Take the penalty:</strong> Release an upward swipe, tap <strong>Shoot</strong>, or press <code>Space</code> / <code>Enter</code>.</li>
+          <li><strong>Reset aim:</strong> Press <strong>Reset</strong> or <code>Esc</code> to clear your target and reset the ball.</li>
         </ul>
         <div class="modal-actions">
           <button
@@ -700,6 +744,7 @@
   </div>
 
   <script src="js/audio.js"></script>
+  <script src="js/football.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
