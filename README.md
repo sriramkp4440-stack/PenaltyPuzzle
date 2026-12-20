@@ -15,6 +15,7 @@ PenaltyPuzzle/
 │   ├── football.js     # Ball positioning, aiming, shot power, and flight physics
 │   ├── goalkeeper.js   # Goalkeeper AI, speed profiles, feints, and collision
 │   ├── scoring.js      # 10-level progressive difficulty, scoring, and chances
+│   ├── session.js      # 30-minute background session timeout tracker
 │   ├── timer.js        # Drift-free 3-minute countdown timer with duplicate guard
 │   └── main.js         # Core UI, menu navigation, settings, and input controller
 ├── assets/
@@ -23,6 +24,12 @@ PenaltyPuzzle/
 ├── .gitignore          # Ignored local/editor files
 └── README.md           # Project documentation
 ```
+
+## Background Session Timeout (30 Minutes)
+
+- **Background detection:** Tracks active sessions entering the background via `visibilitychange` and `pagehide` using wall-clock `Date.now()` timestamps (`js/session.js`, persisted in `localStorage`).
+- **30-minute expiration:** Returning after `≥ 30` minutes expires the session, displays the **Session Expired** screen with total time away, resets progress/score/bonus time/pauses, and requires restarting from **Level 1**.
+- **Separate from Pause:** Background timeout never consumes or affects the in-game 5-pause limit; returns under 30 minutes preserve manual pause state and resume cleanly.
 
 ## Pause System (5-Pause Limit)
 

@@ -596,6 +596,42 @@ body.gameplay-active {
   color: #7dd3fc;
 }
 
+.session-expired-card {
+  border-color: rgba(251, 146, 60, 0.72);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.7),
+    0 0 32px rgba(249, 115, 22, 0.25);
+}
+
+.session-expired-card h2 {
+  color: #fdba74;
+}
+
+.session-expired-badge {
+  align-self: center;
+  padding: 0.24rem 0.82rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  background: rgba(249, 115, 22, 0.2);
+  border: 1px solid #fb923c;
+  color: #fed7aa;
+}
+
+.session-duration-pill {
+  align-self: center;
+  padding: 0.28rem 0.78rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fde68a;
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 /* =========================================================
    Main Gameplay Layout & Perspective Pitch
    ========================================================= */

@@ -1002,6 +1002,41 @@
       </div>
     </div>
 
+    <!-- Session Expired Modal (30-Minute Background Timeout) -->
+    <div
+      id="session-expired-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="session-expired-title"
+      hidden
+    >
+      <div class="modal-card modal-card-compact session-expired-card">
+        <span class="session-expired-badge">Session Expired</span>
+        <h2 id="session-expired-title">Session Timed Out</h2>
+        <p id="session-expired-message" class="modal-message">
+          Your game remained in the background for over 30 minutes. Please restart from Level 1.
+        </p>
+        <p id="session-expired-duration" class="session-duration-pill">Away: 30m 0s</p>
+        <div class="modal-actions modal-actions-stack">
+          <button
+            type="button"
+            id="session-restart-btn"
+            class="menu-btn menu-btn-primary modal-btn"
+          >
+            Restart from Level 1
+          </button>
+          <button
+            type="button"
+            id="session-menu-btn"
+            class="menu-btn menu-btn-secondary modal-btn"
+          >
+            Main Menu
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Exit / Return Modal -->
     <div
       id="exit-modal"
@@ -1048,6 +1083,7 @@
 
   <script src="js/audio.js"></script>
   <script src="js/timer.js"></script>
+  <script src="js/session.js"></script>
   <script src="js/football.js"></script>
   <script src="js/goalkeeper.js"></script>
   <script src="js/challenges.js"></script>

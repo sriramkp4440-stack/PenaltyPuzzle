@@ -64,6 +64,7 @@
   let challenges = null;
   let scoring = null;
   let levelTimer = null;
+  let sessionMonitor = null;
   let levelModalTimerId = null;
   let holdTimerId = null;
   let holdActive = false;
@@ -197,6 +198,12 @@
     elements.pauseTime = document.getElementById("pause-time");
     elements.resumeButton = document.getElementById("resume-btn");
     elements.pauseMenuButton = document.getElementById("pause-menu-btn");
+
+    elements.sessionExpiredModal = document.getElementById("session-expired-modal");
+    elements.sessionExpiredMessage = document.getElementById("session-expired-message");
+    elements.sessionExpiredDuration = document.getElementById("session-expired-duration");
+    elements.sessionRestartButton = document.getElementById("session-restart-btn");
+    elements.sessionMenuButton = document.getElementById("session-menu-btn");
 
     elements.levelModal = document.getElementById("level-modal");
     elements.levelModalBadge = document.getElementById("level-modal-badge");
@@ -1051,6 +1058,7 @@
     updateSelectionUI();
     resetBonusTimer(scoring.getLevelDurationSeconds());
     updateHud();
+    syncSessionActivity();
     openLevelIntro(cfg);
   }
 
@@ -1210,6 +1218,9 @@
     if (name === "pause") {
       return elements.pauseModal;
     }
+    if (name === "session-expired") {
+      return elements.sessionExpiredModal;
+    }
     return null;
   }
 
@@ -1222,6 +1233,7 @@
       elements.levelIntroModal,
       elements.victoryModal,
       elements.pauseModal,
+      elements.sessionExpiredModal,
     ].forEach((modal) => {
       if (modal) {
         modal.hidden = true;
@@ -1261,11 +1273,77 @@
     }
   }
 
+  function syncSessionActivity() {
+    if (!sessionMonitor) {
+      return;
+    }
+    const active =
+      gameState.screen === "game" &&
+      Boolean(scoring) &&
+      scoring.state.levelStatus !== "failed" &&
+      scoring.state.levelStatus !== "victory";
+    sessionMonitor.setSessionActive(active);
+  }
+
+  function handleSessionExpired(info) {
+    cancelLevelModalTimer();
+    clearShootChargeState();
+    haltBonusTimer();
+    gameState.isPaused = false;
+    setWorldPaused(false);
+    hideOutcomeBanner();
+
+    if (football) {
+      football.reset(false);
+    }
+    if (goalkeeper) {
+      goalkeeper.reset();
+    }
+
+    // Reset expired run state immediately while keeping user informed on return
+    if (scoring) {
+      scoring.resetMatch();
+    }
+    resetPauseLimit();
+    resetBonusTimer(scoring ? scoring.getLevelDurationSeconds() : 180);
+    gameState.selectedZone = null;
+    updateSelectionUI();
+    updateHud();
+
+    if (elements.sessionExpiredMessage) {
+      elements.sessionExpiredMessage.textContent =
+        "Your game remained in the background for over 30 minutes. Session progress has been reset — please restart from Level 1.";
+    }
+    if (elements.sessionExpiredDuration) {
+      elements.sessionExpiredDuration.textContent =
+        "Away: " + (info && info.formattedDuration ? info.formattedDuration : "30m+");
+    }
+
+    playSfx("playLevelFail");
+    openModal("session-expired", elements.gameContainer, elements.sessionRestartButton);
+    dispatchGameInput("session-expired", {
+      elapsedMs: info && info.elapsedMs,
+    });
+  }
+
+  function initSessionMonitor() {
+    if (!window.PenaltySession) {
+      return;
+    }
+    sessionMonitor = window.PenaltySession.createMonitor({
+      onExpire: handleSessionExpired,
+    });
+    sessionMonitor.bindListeners();
+  }
+
   function startGame() {
     cancelLevelModalTimer();
     closeAllModals(false);
     lastModalOpener = null;
     clearShootChargeState();
+    if (sessionMonitor && sessionMonitor.state.isExpired) {
+      sessionMonitor.resetSession();
+    }
     setScreen("game");
     setGameplayActive(true);
     hideOutcomeBanner();
@@ -1281,6 +1359,7 @@
     }
     gameState.isPaused = false;
     setWorldPaused(false);
+    syncSessionActivity();
     const activeCfg = scoring ? scoring.getLevelConfig() : null;
     if (goalkeeper) {
       goalkeeper.setDifficulty(gameState.settings.difficulty);
@@ -1324,6 +1403,9 @@
       goalkeeper.reset();
     }
     setScreen("menu");
+    if (sessionMonitor) {
+      sessionMonitor.setSessionActive(false);
+    }
     updateHud();
     playSfx("playClick");
     if (elements.playButton) {
@@ -1650,6 +1732,25 @@
     if (elements.pauseMenuButton) {
       elements.pauseMenuButton.addEventListener("click", showMenu);
     }
+
+    // Session Expired Modal (30-min background timeout)
+    if (elements.sessionRestartButton) {
+      elements.sessionRestartButton.addEventListener("click", () => {
+        if (sessionMonitor) {
+          sessionMonitor.resetSession();
+        }
+        closeAllModals(false);
+        startGame();
+      });
+    }
+    if (elements.sessionMenuButton) {
+      elements.sessionMenuButton.addEventListener("click", () => {
+        if (sessionMonitor) {
+          sessionMonitor.resetSession();
+        }
+        showMenu();
+      });
+    }
     if (elements.hudSettingsButton) {
       elements.hudSettingsButton.addEventListener("click", () => {
         openSettings(elements.hudSettingsButton);
@@ -1767,6 +1868,7 @@
           gameState.selectedZone = null;
           updateSelectionUI();
           updateHud();
+          syncSessionActivity();
           openLevelIntro(cfg);
         }
       });
@@ -2065,7 +2167,8 @@
           key === "escape" &&
           gameState.activeModal !== "level" &&
           gameState.activeModal !== "intro" &&
-          gameState.activeModal !== "victory"
+          gameState.activeModal !== "victory" &&
+          gameState.activeModal !== "session-expired"
         ) {
           playSfx("playClick");
           closeAllModals(true);
@@ -2168,7 +2271,7 @@
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         stopBonusTimer();
-      } else {
+      } else if (!gameState.isPaused && (!sessionMonitor || !sessionMonitor.state.isExpired)) {
         startBonusTimer();
       }
     });
@@ -2338,6 +2441,9 @@
 
         if (record.levelResult.status !== "playing") {
           haltBonusTimer();
+          if (sessionMonitor && (record.levelResult.status === "failed" || record.levelResult.status === "victory")) {
+            sessionMonitor.setSessionActive(false);
+          }
           cancelLevelModalTimer();
           levelModalTimerId = window.setTimeout(() => {
             levelModalTimerId = null;
@@ -2382,6 +2488,7 @@
     gameState.settings = loadSettings();
     initScoring();
     initTimer();
+    initSessionMonitor();
     initGoalkeeper();
     initChallenges();
     initFootball();
@@ -2417,6 +2524,9 @@
     },
     get timer() {
       return levelTimer;
+    },
+    get session() {
+      return sessionMonitor;
     },
     pauseGame,
     resumeGame,
