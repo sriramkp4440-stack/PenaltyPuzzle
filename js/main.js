@@ -145,6 +145,7 @@
     elements.levelObjective = document.getElementById("level-objective");
     elements.shotPips = document.getElementById("shot-pips");
     elements.bonusTimer = document.getElementById("bonus-timer");
+    elements.carryBonusBadge = document.getElementById("carry-bonus-badge");
     elements.streakBadge = document.getElementById("streak-badge");
     elements.scorePopup = document.getElementById("score-popup");
     elements.outcomeBanner = document.getElementById("outcome-banner");
@@ -212,6 +213,7 @@
     elements.introGoals = document.getElementById("intro-goals");
     elements.introChances = document.getElementById("intro-chances");
     elements.introTime = document.getElementById("intro-time");
+    elements.introBonusNote = document.getElementById("intro-bonus-note");
     elements.introTip = document.getElementById("intro-tip");
     elements.introStartButton = document.getElementById("intro-start-btn");
 
@@ -428,7 +430,9 @@
   }
 
   function resetBonusTimer(durationSeconds) {
-    const secs = Number(durationSeconds) || (scoring ? scoring.getLevelConfig().bonusTime : 180);
+    const secs =
+      Number(durationSeconds) ||
+      (scoring ? scoring.getLevelDurationSeconds() : 180);
     if (levelTimer) {
       levelTimer.reset(secs);
     }
@@ -587,6 +591,15 @@
         elements.streakBadge.textContent = "Streak x" + scoring.state.streak;
       }
     }
+    if (elements.carryBonusBadge) {
+      const carried = scoring.state.accumulatedBonusSeconds || 0;
+      elements.carryBonusBadge.hidden = carried <= 0;
+      if (carried > 0) {
+        elements.carryBonusBadge.textContent = "+" + formatClock(carried);
+        elements.carryBonusBadge.title =
+          "Includes +" + formatClock(carried) + " carried speed bonus";
+      }
+    }
     updateBonusTimerUI();
     renderShotPips();
   }
@@ -672,8 +685,23 @@
     if (elements.introChances) {
       elements.introChances.textContent = String(activeCfg.maxChances);
     }
+    const totalDuration = scoring.getLevelDurationSeconds();
     if (elements.introTime) {
-      elements.introTime.textContent = formatClock(activeCfg.bonusTime);
+      elements.introTime.textContent = formatClock(totalDuration);
+    }
+    if (elements.introBonusNote) {
+      const carried = scoring.state.accumulatedBonusSeconds || 0;
+      const alreadyEarned = Boolean(scoring.state.awardedBonusLevels[activeCfg.level]);
+      if (alreadyEarned) {
+        elements.introBonusNote.textContent =
+          "Includes +" + formatClock(carried) + " bonus · Speed bonus already earned for this level.";
+      } else if (carried > 0) {
+        elements.introBonusNote.textContent =
+          "Includes +" + formatClock(carried) + " carried bonus · Clear in 1:30 for +1:00 more!";
+      } else {
+        elements.introBonusNote.textContent =
+          "Clear in 1:30 or less to earn +1:00 bonus for the next level!";
+      }
     }
     if (elements.introTip) {
       elements.introTip.textContent = activeCfg.tip || "Aim cleanly to beat the keeper.";
@@ -767,11 +795,40 @@
           : "All 3 Chances Failed";
     }
     if (elements.levelModalSubtitle) {
-      elements.levelModalSubtitle.textContent = isComplete
-        ? cfg.name + " cleared! +" + levelResult.levelBonus + " bonus (incl. +" + levelResult.timeBonus + " time bonus)."
-        : isTimeout
-          ? "The 3:00 countdown expired on Level " + cfg.level + ". Progress and timer reset — restart from Level 1!"
-          : "Progress and bonus time reset. Restart from Level 1 to try again!";
+      if (isComplete) {
+        const clearTimeStr = formatClock(levelResult.elapsedSeconds);
+        const nextTimeStr = formatClock(levelResult.nextLevelDurationSeconds);
+        if (levelResult.speedBonusSecondsEarned > 0) {
+          elements.levelModalSubtitle.textContent =
+            "Cleared in " +
+            clearTimeStr +
+            " (≤1:30)! +1:00 bonus earned — Next level gets " +
+            nextTimeStr +
+            "!";
+        } else if (levelResult.speedBonusDuplicate) {
+          elements.levelModalSubtitle.textContent =
+            "Cleared in " +
+            clearTimeStr +
+            " (bonus already earned). Carries " +
+            nextTimeStr +
+            " forward!";
+        } else {
+          elements.levelModalSubtitle.textContent =
+            "Cleared in " +
+            clearTimeStr +
+            " (>1:30). No new bonus — Next level keeps " +
+            nextTimeStr +
+            "!";
+        }
+      } else if (isTimeout) {
+        elements.levelModalSubtitle.textContent =
+          "The countdown expired on Level " +
+          cfg.level +
+          ". Progress and bonus time reset — restart from Level 1!";
+      } else {
+        elements.levelModalSubtitle.textContent =
+          "Progress and bonus time reset. Restart from Level 1 to try again!";
+      }
     }
     if (elements.summaryGoalsLabel) {
       elements.summaryGoalsLabel.textContent = isComplete ? "Goals" : "Reached";
@@ -789,11 +846,11 @@
         scoring.state.chancesRemaining + "/" + scoring.state.maxChances;
     }
     if (elements.summaryTimeLabel) {
-      elements.summaryTimeLabel.textContent = isComplete ? "Time Bonus" : "Bonus Time";
+      elements.summaryTimeLabel.textContent = isComplete ? "Next Time" : "Bonus Time";
     }
     if (elements.summaryTime) {
       elements.summaryTime.textContent = isComplete
-        ? "+" + levelResult.timeBonus
+        ? formatClock(levelResult.nextLevelDurationSeconds)
         : "Reset";
     }
     if (elements.summaryAccuracy) {
@@ -849,7 +906,7 @@
     }
     gameState.selectedZone = null;
     updateSelectionUI();
-    resetBonusTimer(cfg.bonusTime);
+    resetBonusTimer(scoring.getLevelDurationSeconds());
     updateHud();
     openLevelIntro(cfg);
   }
@@ -1067,12 +1124,12 @@
     hideOutcomeBanner();
     if (scoring && (scoring.state.levelStatus === "failed" || scoring.state.levelStatus === "victory")) {
       scoring.resetMatch();
-      resetBonusTimer(scoring.getLevelConfig().bonusTime);
+      resetBonusTimer(scoring.getLevelDurationSeconds());
     } else if (scoring && scoring.state.levelStatus === "complete") {
-      const nextCfg = scoring.nextLevel();
-      resetBonusTimer(nextCfg.bonusTime);
+      scoring.nextLevel();
+      resetBonusTimer(scoring.getLevelDurationSeconds());
     } else if (scoring && scoring.state.levelAttempts === 0) {
-      resetBonusTimer(scoring.getLevelConfig().bonusTime);
+      resetBonusTimer(scoring.getLevelDurationSeconds());
     }
     const activeCfg = scoring ? scoring.getLevelConfig() : null;
     if (goalkeeper) {
@@ -1535,8 +1592,9 @@
         hideOutcomeBanner();
         closeAllModals(false);
         if (scoring) {
-          const cfg = scoring.resetMatch();
-          resetBonusTimer(cfg.bonusTime);
+          scoring.resetMatch();
+          resetBonusTimer(scoring.getLevelDurationSeconds());
+          const cfg = scoring.getLevelConfig();
           if (football) {
             football.reset(true);
           }
@@ -2020,6 +2078,11 @@
         return goalkeeper.checkCollision(resolvedShot);
       },
       onShotComplete(shot, collisionResult) {
+        // Sync exact remaining clock before scoring checks <= 1:30 elapsed bonus
+        if (levelTimer && scoring && scoring.state.levelStatus === "playing") {
+          levelTimer.pause();
+          scoring.setRemainingTime(levelTimer.getState().remainingMs / 1000);
+        }
         const record = scoring
           ? scoring.recordShot(shot, collisionResult)
           : {
@@ -2120,6 +2183,9 @@
             updateHud();
             openLevelSummary(record.levelResult);
           }, 900);
+        } else {
+          // Resume countdown immediately after a non-final shot
+          startBonusTimer();
         }
       },
       onBallReset() {
@@ -2188,8 +2254,8 @@
       haltBonusTimer();
       cancelLevelModalTimer();
       if (scoring) {
-        const cfg = scoring.resetMatch();
-        resetBonusTimer(cfg.bonusTime);
+        scoring.resetMatch();
+        resetBonusTimer(scoring.getLevelDurationSeconds());
       }
       if (football) {
         football.reset(true);

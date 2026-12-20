@@ -24,6 +24,13 @@ PenaltyPuzzle/
 └── README.md           # Project documentation
 ```
 
+## Continuous Cumulative Bonus System
+
+- **Base time:** `3:00` (`180s`) per level.
+- **Speed bonus:** Completing a level in `≤ 1:30` (`90s`) earns **`+1:00` (`60s`)** carried forward into the next level and every subsequent level (e.g., L1 in `1:20` → L2 gets `4:00`; L2 in `1:10` → L3 gets `5:00`; L3 in `2:00` → L4 keeps `5:00`).
+- **Carryover protection:** Earned bonus time is never removed unless the game is restarted (`resetMatch()`).
+- **Duplicate guard:** Each level can award its `+1:00` speed bonus only once per run (replaying a cleared level will never double-award).
+
 ## Three-Minute Level Timer
 
 - **3:00 per level:** Every level starts with a drift-free `3:00` (`180s`) countdown driven by `performance.now()` delta tracking (`js/timer.js`).

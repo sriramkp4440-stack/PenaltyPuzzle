@@ -9,7 +9,9 @@
   const HIGH_SCORE_KEY = "penalty_puzzle_highscore_v1";
   const MAX_CHANCES = 3;
   const TOTAL_LEVELS = 10;
-  const LEVEL_DURATION_SECONDS = 180; // 3 minutes per level
+  const LEVEL_DURATION_SECONDS = 180;       // 3:00 base time per level
+  const SPEED_BONUS_THRESHOLD_SECONDS = 90; // 1:30 completion threshold
+  const SPEED_BONUS_AWARD_SECONDS = 60;     // +1:00 bonus carried forward
 
   const LEVEL_CONFIGS = [
     {
@@ -223,9 +225,16 @@
       maxChances: MAX_CHANCES,
       chancesRemaining: MAX_CHANCES,
 
-      // Level bonus timer (seconds)
+      // Level countdown timer (seconds) & cumulative speed bonus
+      accumulatedBonusSeconds: 0,
+      awardedBonusLevels: {},
+      levelStartDurationSeconds: LEVEL_DURATION_SECONDS,
       bonusTimeTotal: initialCfg.bonusTime,
       bonusTimeRemaining: initialCfg.bonusTime,
+      lastElapsedSeconds: 0,
+      lastSpeedBonusEarned: false,
+      lastSpeedBonusDuplicate: false,
+      nextLevelDurationSeconds: LEVEL_DURATION_SECONDS,
 
       // Overall totals
       goals: 0,
@@ -344,10 +353,15 @@
       };
     }
 
+    function getLevelDurationSeconds() {
+      return LEVEL_DURATION_SECONDS + state.accumulatedBonusSeconds;
+    }
+
     function resetBonusTime() {
-      const cfg = getLevelConfig(state.level);
-      state.bonusTimeTotal = cfg.bonusTime;
-      state.bonusTimeRemaining = cfg.bonusTime;
+      const totalDuration = getLevelDurationSeconds();
+      state.levelStartDurationSeconds = totalDuration;
+      state.bonusTimeTotal = totalDuration;
+      state.bonusTimeRemaining = totalDuration;
       return state.bonusTimeRemaining;
     }
 
@@ -356,6 +370,31 @@
       const goalsNeeded = Math.max(0, cfg.targetGoals - state.levelGoals);
 
       if (goalsNeeded === 0) {
+        const elapsedSeconds = Math.max(
+          0,
+          state.levelStartDurationSeconds - state.bonusTimeRemaining
+        );
+        state.lastElapsedSeconds = elapsedSeconds;
+
+        // Earn +1:00 cumulative bonus if completed within 1:30 (90s), with duplicate prevention
+        const alreadyAwarded = Boolean(state.awardedBonusLevels[cfg.level]);
+        let speedBonusSecondsEarned = 0;
+        let speedBonusDuplicate = false;
+
+        if (elapsedSeconds <= SPEED_BONUS_THRESHOLD_SECONDS) {
+          if (alreadyAwarded) {
+            speedBonusDuplicate = true;
+          } else {
+            state.awardedBonusLevels[cfg.level] = true;
+            state.accumulatedBonusSeconds += SPEED_BONUS_AWARD_SECONDS;
+            speedBonusSecondsEarned = SPEED_BONUS_AWARD_SECONDS;
+          }
+        }
+
+        state.lastSpeedBonusEarned = speedBonusSecondsEarned > 0;
+        state.lastSpeedBonusDuplicate = speedBonusDuplicate;
+        state.nextLevelDurationSeconds = getLevelDurationSeconds();
+
         const timeBonus = Math.ceil(state.bonusTimeRemaining) * 2;
         const chancesBonus = state.chancesRemaining * 75;
         const levelBonus = cfg.clearBonus + timeBonus + chancesBonus;
@@ -375,6 +414,11 @@
           levelBonus,
           timeBonus,
           chancesBonus,
+          elapsedSeconds,
+          speedBonusSecondsEarned,
+          speedBonusDuplicate,
+          accumulatedBonusSeconds: state.accumulatedBonusSeconds,
+          nextLevelDurationSeconds: state.nextLevelDurationSeconds,
           chancesRemaining: state.chancesRemaining,
           bonusTimeRemaining: Math.ceil(state.bonusTimeRemaining),
         };
@@ -394,6 +438,11 @@
           levelBonus: 0,
           timeBonus: 0,
           chancesBonus: 0,
+          elapsedSeconds: Math.max(0, state.levelStartDurationSeconds - state.bonusTimeRemaining),
+          speedBonusSecondsEarned: 0,
+          speedBonusDuplicate: false,
+          accumulatedBonusSeconds: state.accumulatedBonusSeconds,
+          nextLevelDurationSeconds: LEVEL_DURATION_SECONDS,
           chancesRemaining: 0,
           bonusTimeRemaining: 0,
         };
@@ -408,6 +457,11 @@
         levelBonus: 0,
         timeBonus: 0,
         chancesBonus: 0,
+        elapsedSeconds: Math.max(0, state.levelStartDurationSeconds - state.bonusTimeRemaining),
+        speedBonusSecondsEarned: 0,
+        speedBonusDuplicate: false,
+        accumulatedBonusSeconds: state.accumulatedBonusSeconds,
+        nextLevelDurationSeconds: getLevelDurationSeconds(),
         chancesRemaining: state.chancesRemaining,
         bonusTimeRemaining: Math.ceil(state.bonusTimeRemaining),
       };
@@ -496,11 +550,14 @@
 
     function startLevel(levelNumber) {
       const cfg = getLevelConfig(levelNumber);
+      const totalDuration = getLevelDurationSeconds();
       state.level = cfg.level;
       state.maxChances = cfg.maxChances;
       state.chancesRemaining = cfg.maxChances;
-      state.bonusTimeTotal = cfg.bonusTime;
-      state.bonusTimeRemaining = cfg.bonusTime;
+      state.levelStartDurationSeconds = totalDuration;
+      state.bonusTimeTotal = totalDuration;
+      state.bonusTimeRemaining = totalDuration;
+      state.nextLevelDurationSeconds = totalDuration;
       state.levelGoals = 0;
       state.levelFailed = 0;
       state.levelAttempts = 0;
@@ -510,6 +567,9 @@
       state.lastResult = null;
       state.lastTimeBonus = 0;
       state.lastChancesBonus = 0;
+      state.lastElapsedSeconds = 0;
+      state.lastSpeedBonusEarned = false;
+      state.lastSpeedBonusDuplicate = false;
       return cfg;
     }
 
@@ -528,6 +588,8 @@
     function resetMatch() {
       state.level = 1;
       state.highestCompletedLevel = 0;
+      state.accumulatedBonusSeconds = 0;
+      state.awardedBonusLevels = {};
       state.score = 0;
       state.newHighScore = false;
       state.goals = 0;
@@ -547,7 +609,10 @@
       MAX_CHANCES,
       TOTAL_LEVELS,
       LEVEL_DURATION_SECONDS,
+      SPEED_BONUS_THRESHOLD_SECONDS,
+      SPEED_BONUS_AWARD_SECONDS,
       getLevelConfig: () => getLevelConfig(state.level),
+      getLevelDurationSeconds,
       evaluateGoalFrame,
       tickBonusTime,
       setRemainingTime,
@@ -570,5 +635,7 @@
     MAX_CHANCES,
     TOTAL_LEVELS,
     LEVEL_DURATION_SECONDS,
+    SPEED_BONUS_THRESHOLD_SECONDS,
+    SPEED_BONUS_AWARD_SECONDS,
   };
 })();

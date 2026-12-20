@@ -908,6 +908,33 @@ body.gameplay-active {
   animation: none;
 }
 
+.carry-bonus-badge {
+  padding: 0.1rem 0.44rem;
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.18);
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  color: #86efac;
+  font-size: 0.63rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+.carry-bonus-badge[hidden] {
+  display: none;
+}
+
+.intro-bonus-note {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #86efac;
+  padding: 0.34rem 0.65rem;
+  border-radius: 9px;
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.32);
+}
+
 @keyframes timer-pulse {
   from {
     transform: scale(1);
