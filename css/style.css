@@ -380,6 +380,14 @@ body.gameplay-active {
   color: var(--accent-gold);
 }
 
+.hud-value-green {
+  color: #4ade80;
+}
+
+.hud-value-cyan {
+  color: #38bdf8;
+}
+
 .hud-value-sm {
   font-size: clamp(0.74rem, 1.3vw, 0.88rem);
   letter-spacing: 0.02em;
@@ -617,27 +625,126 @@ body.gameplay-active {
 
 /* Goalkeeper */
 .goalkeeper {
+  --keeper-lift: 0px;
   position: absolute;
   left: 50%;
   bottom: 4%;
   width: 22%;
   max-width: 142px;
   min-width: 44px;
-  transform: translateX(-50%);
+  transform: translate(-50%, var(--keeper-lift));
   transform-origin: bottom center;
   z-index: 4;
-  transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: left, transform;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
   pointer-events: none;
 }
 
-.goalkeeper[data-keeper-pos="left"] {
-  left: 26%;
-  transform: translateX(-50%) rotate(-12deg);
+.goalkeeper[data-keeper-state="dive-left"] {
+  transform: translate(-50%, var(--keeper-lift)) rotate(-42deg) scaleX(1.06);
 }
 
-.goalkeeper[data-keeper-pos="right"] {
-  left: 74%;
-  transform: translateX(-50%) rotate(12deg);
+.goalkeeper[data-keeper-state="dive-right"] {
+  transform: translate(-50%, var(--keeper-lift)) rotate(42deg) scaleX(1.06);
+}
+
+.goalkeeper[data-keeper-state="dive-center"] {
+  transform: translate(-50%, calc(var(--keeper-lift) - 6px)) scale(1.05);
+}
+
+.goalkeeper[data-keeper-state="celebrate"] {
+  filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.85));
+}
+
+.goalkeeper[data-keeper-state="beaten"] {
+  opacity: 0.78;
+  transform: translate(-50%, 6px) scaleY(0.95);
+}
+
+.goalkeeper[data-keeper-state="dive-left"] .keeper-svg,
+.goalkeeper[data-keeper-state="dive-right"] .keeper-svg,
+.goalkeeper[data-keeper-state="dive-center"] .keeper-svg,
+.goalkeeper[data-keeper-state="beaten"] .keeper-svg {
+  animation: none;
+}
+
+.goalkeeper[data-keeper-state="celebrate"] .keeper-svg {
+  animation: keeper-celebrate 0.38s ease-in-out 2;
+}
+
+@keyframes keeper-celebrate {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-10px) scale(1.06);
+  }
+}
+
+/* Goal / Save Outcome Banner */
+.outcome-banner {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%) scale(0.75);
+  min-width: 170px;
+  padding: 0.55rem 1.35rem;
+  border-radius: 16px;
+  background: rgba(6, 18, 24, 0.88);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.12rem;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 8;
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.outcome-banner.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.outcome-banner[data-outcome="goal"] {
+  border-color: #4ade80;
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.55),
+    0 0 28px rgba(74, 222, 128, 0.45);
+}
+
+.outcome-banner[data-outcome="save"] {
+  border-color: #38bdf8;
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.55),
+    0 0 28px rgba(56, 189, 248, 0.45);
+}
+
+.outcome-title {
+  font-size: clamp(1.35rem, 3.6vw, 2.2rem);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.outcome-banner[data-outcome="goal"] .outcome-title {
+  color: #86efac;
+  text-shadow: 0 0 14px rgba(74, 222, 128, 0.55);
+}
+
+.outcome-banner[data-outcome="save"] .outcome-title {
+  color: #7dd3fc;
+  text-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+}
+
+.outcome-subtitle {
+  font-size: clamp(0.72rem, 1.5vw, 0.9rem);
+  font-weight: 700;
+  color: #e2ede8;
+  letter-spacing: 0.03em;
 }
 
 .keeper-shadow {
@@ -1585,8 +1692,16 @@ body.gameplay-active {
   }
 
   .hud-stat {
-    min-width: 46px;
-    padding: 0.2rem 0.42rem;
+    min-width: 40px;
+    padding: 0.18rem 0.32rem;
+  }
+
+  .hud-label {
+    font-size: 0.52rem;
+  }
+
+  .hud-value {
+    font-size: 0.88rem;
   }
 
   .hud-icon-btn {
@@ -1772,9 +1887,23 @@ body.gameplay-active {
   }
 }
 
+/* Extra-narrow Portrait Phones */
+@media (max-width: 480px) and (orientation: portrait) {
+  .hud-stat-level,
+  .hud-stat-shots {
+    display: none;
+  }
+
+  .hud-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
 /* Reduced Motion Accessibility */
 @media (prefers-reduced-motion: reduce) {
   .keeper-svg,
+  .goalkeeper[data-keeper-state="celebrate"] .keeper-svg,
   .goal-impact-ring.is-active,
   .goal-stage.net-ripple,
   .control-btn.is-charging {
@@ -1785,6 +1914,7 @@ body.gameplay-active {
   .goal-zone,
   .zone-reticle,
   .aim-reticle,
+  .outcome-banner,
   .control-btn,
   .menu-btn,
   .menu-overlay {

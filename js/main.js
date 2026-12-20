@@ -36,6 +36,8 @@
     settings: Object.assign({}, DEFAULT_SETTINGS),
     level: 1,
     score: 0,
+    goals: 0,
+    saves: 0,
     attempts: 0,
     selectedZone: null,
     keeperPosition: "center",
@@ -47,6 +49,7 @@
   const elements = {};
   let lastModalOpener = null;
   let football = null;
+  let goalkeeper = null;
   let holdTimerId = null;
   let holdActive = false;
   let suppressNextShootClick = false;
@@ -122,8 +125,13 @@
 
     elements.hudLevel = document.getElementById("hud-level");
     elements.hudScore = document.getElementById("hud-score");
+    elements.hudGoals = document.getElementById("hud-goals");
+    elements.hudSaves = document.getElementById("hud-saves");
     elements.hudAttempts = document.getElementById("hud-attempts");
     elements.hudDifficulty = document.getElementById("hud-difficulty");
+    elements.outcomeBanner = document.getElementById("outcome-banner");
+    elements.outcomeTitle = document.getElementById("outcome-title");
+    elements.outcomeSubtitle = document.getElementById("outcome-subtitle");
     elements.hudHomeButton = document.getElementById("hud-home-btn");
     elements.hudMenuButton = document.getElementById("hud-menu-btn");
     elements.hudSettingsButton = document.getElementById("hud-settings-btn");
@@ -261,6 +269,10 @@
       elements.app.dataset.difficulty = gameState.settings.difficulty;
     }
 
+    if (goalkeeper) {
+      goalkeeper.setDifficulty(gameState.settings.difficulty);
+    }
+
     updateSoundUI();
     updateSettingsUI();
     updateHud();
@@ -306,12 +318,41 @@
     if (elements.hudScore) {
       elements.hudScore.textContent = String(gameState.score);
     }
+    if (elements.hudGoals) {
+      elements.hudGoals.textContent = String(gameState.goals);
+    }
+    if (elements.hudSaves) {
+      elements.hudSaves.textContent = String(gameState.saves);
+    }
     if (elements.hudAttempts) {
       elements.hudAttempts.textContent = String(gameState.attempts);
     }
     if (elements.hudDifficulty) {
       elements.hudDifficulty.textContent = formatLabel(gameState.settings.difficulty);
     }
+  }
+
+  function showOutcomeBanner(outcome, title, subtitle) {
+    if (!elements.outcomeBanner) {
+      return;
+    }
+    elements.outcomeBanner.dataset.outcome = outcome;
+    elements.outcomeBanner.setAttribute("aria-hidden", "false");
+    if (elements.outcomeTitle) {
+      elements.outcomeTitle.textContent = title;
+    }
+    if (elements.outcomeSubtitle) {
+      elements.outcomeSubtitle.textContent = subtitle;
+    }
+    elements.outcomeBanner.classList.add("is-visible");
+  }
+
+  function hideOutcomeBanner() {
+    if (!elements.outcomeBanner) {
+      return;
+    }
+    elements.outcomeBanner.classList.remove("is-visible");
+    elements.outcomeBanner.setAttribute("aria-hidden", "true");
   }
 
   function updateSoundUI() {
@@ -408,7 +449,9 @@
       return;
     }
     gameState.keeperPosition = position;
-    if (elements.goalkeeper) {
+    if (goalkeeper) {
+      goalkeeper.setPosition(position);
+    } else if (elements.goalkeeper) {
       elements.goalkeeper.dataset.keeperPos = position;
     }
   }
@@ -471,7 +514,13 @@
     clearShootChargeState();
     setScreen("game");
     setGameplayActive(true);
-    setKeeperPosition("center");
+    hideOutcomeBanner();
+    if (goalkeeper) {
+      goalkeeper.setDifficulty(gameState.settings.difficulty);
+      goalkeeper.reset();
+    } else {
+      setKeeperPosition("center");
+    }
     if (football) {
       football.reset(false);
       window.requestAnimationFrame(() => {
@@ -490,8 +539,12 @@
     closeAllModals(false);
     lastModalOpener = null;
     clearShootChargeState();
+    hideOutcomeBanner();
     if (football) {
       football.reset(false);
+    }
+    if (goalkeeper) {
+      goalkeeper.reset();
     }
     setScreen("menu");
     playSfx("playClick");
@@ -679,7 +732,11 @@
       }
       gameState.attempts += 1;
       updateHud();
+      hideOutcomeBanner();
       const shot = football.state.lastShot;
+      if (goalkeeper && shot) {
+        goalkeeper.startDive(shot);
+      }
       const powerRatio = shot ? shot.power / 100 : 0.72;
       const audio = getAudio();
       if (audio && typeof audio.playKick === "function") {
@@ -708,11 +765,16 @@
       setActiveInput(source);
     }
     clearShootChargeState();
+    hideOutcomeBanner();
     gameState.selectedZone = null;
     if (football) {
       football.reset(true);
     }
-    setKeeperPosition("center");
+    if (goalkeeper) {
+      goalkeeper.reset();
+    } else {
+      setKeeperPosition("center");
+    }
     updateSelectionUI();
     playSfx("playReset");
     setStatus("Ready for kickoff. Aim at the goal.");
@@ -1245,6 +1307,18 @@
     }
   }
 
+  function initGoalkeeper() {
+    if (!window.PenaltyGoalkeeper) {
+      return;
+    }
+    goalkeeper = window.PenaltyGoalkeeper.createController({
+      onDiveStart(info) {
+        gameState.keeperPosition = info.direction;
+      },
+    });
+    goalkeeper.setDifficulty(gameState.settings.difficulty);
+  }
+
   function initFootball() {
     if (!window.PenaltyFootball) {
       return;
@@ -1258,13 +1332,58 @@
         updatePowerUI(power);
       },
       onShotStart() {
-        // Sound & HUD updated in triggerShoot
+        // Dive and kick audio triggered inside triggerShoot
       },
-      onShotComplete(shot) {
-        playSfx("playNet");
-        setStatus("Ball hit " + shot.zone + " (" + shot.power + "% power)! Resetting ball...");
+      onShotResolve(resolvedShot) {
+        if (!goalkeeper) {
+          return { isSaved: false, outcome: "goal" };
+        }
+        return goalkeeper.checkCollision(resolvedShot);
+      },
+      onShotComplete(shot, result) {
+        const isSaved = Boolean(result && result.isSaved);
+        if (goalkeeper) {
+          goalkeeper.markOutcome(isSaved ? "save" : "goal");
+        }
+
+        if (isSaved) {
+          gameState.saves += 1;
+          updateHud();
+          playSfx("playSave");
+          const speedLabel = goalkeeper ? goalkeeper.getProfile().label : "Medium";
+          showOutcomeBanner("save", "SAVED!", "Keeper dove " + result.keeperDirection + " (" + speedLabel + ")");
+          setStatus("Saved! Keeper got a glove to your " + shot.zone + " shot.");
+        } else {
+          gameState.goals += 1;
+          const isCorner = shot.aimX <= 0.22 || shot.aimX >= 0.78;
+          const isTop = shot.aimY <= 0.3;
+          const bonus = isCorner && (isTop || shot.power >= 84) ? 50 : 0;
+          const points = 100 + bonus;
+          gameState.score += points;
+          updateHud();
+          playSfx("playGoal");
+          const subtitle = isCorner && isTop
+            ? "Top Corner! +" + points
+            : bonus > 0
+              ? "Clinical Finish! +" + points
+              : "Back of the Net! +" + points;
+          showOutcomeBanner("goal", "GOAL!", subtitle);
+          setStatus("GOAL! +" + points + " points (" + shot.power + "% power).");
+        }
+
+        dispatchGameInput("result", {
+          outcome: isSaved ? "save" : "goal",
+          score: gameState.score,
+          goals: gameState.goals,
+          saves: gameState.saves,
+          keeperDirection: result && result.keeperDirection,
+        });
       },
       onBallReset() {
+        hideOutcomeBanner();
+        if (goalkeeper) {
+          goalkeeper.reset();
+        }
         if (gameState.selectedZone) {
           setStatus("Ready again! Adjust aim or tap Shoot.");
         } else {
@@ -1278,6 +1397,7 @@
   function initGame() {
     cacheElements();
     gameState.settings = loadSettings();
+    initGoalkeeper();
     initFootball();
     setGameplayActive(true);
     setScreen("menu");
@@ -1299,6 +1419,9 @@
     state: gameState,
     get football() {
       return football;
+    },
+    get goalkeeper() {
+      return goalkeeper;
     },
     startGame,
     showMenu,

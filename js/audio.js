@@ -97,6 +97,22 @@
     playTone({ type: "sine", freq: 480, endFreq: 310, duration: 0.14, gain: 0.08, delay: 0.03 });
   }
 
+  function playGoal() {
+    playNet();
+    // Celebratory stadium chord fanfare
+    playTone({ type: "triangle", freq: 523.25, duration: 0.22, gain: 0.18, delay: 0.04 });
+    playTone({ type: "triangle", freq: 659.25, duration: 0.24, gain: 0.18, delay: 0.12 });
+    playTone({ type: "triangle", freq: 783.99, duration: 0.36, gain: 0.2, delay: 0.2 });
+    playTone({ type: "sine", freq: 1046.5, duration: 0.42, gain: 0.14, delay: 0.26 });
+  }
+
+  function playSave() {
+    // Crisp glove parry thump + stop whistle cue
+    playTone({ type: "square", freq: 165, endFreq: 72, duration: 0.12, gain: 0.18 });
+    playTone({ type: "triangle", freq: 340, endFreq: 190, duration: 0.18, gain: 0.14, delay: 0.06 });
+    playTone({ type: "sine", freq: 250, endFreq: 160, duration: 0.2, gain: 0.1, delay: 0.15 });
+  }
+
   function playReset() {
     playTone({ type: "sine", freq: 420, endFreq: 260, duration: 0.1, gain: 0.12 });
   }
@@ -126,6 +142,8 @@
     playShoot,
     playKick,
     playNet,
+    playGoal,
+    playSave,
     playReset,
     playTest,
   };

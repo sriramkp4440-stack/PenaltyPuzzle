@@ -12,6 +12,7 @@ PenaltyPuzzle/
 ├── js/
 │   ├── audio.js        # Web Audio sound effects & volume control
 │   ├── football.js     # Ball positioning, aiming, shot power, and flight physics
+│   ├── goalkeeper.js   # Goalkeeper AI, speed profiles, dive animations, and collision
 │   └── main.js         # Core UI, menu navigation, settings, and input controller
 ├── assets/
 │   ├── images/         # Sprites, backgrounds, and UI graphics
@@ -19,6 +20,12 @@ PenaltyPuzzle/
 ├── .gitignore          # Ignored local/editor files
 └── README.md           # Project documentation
 ```
+
+## Goalkeeper Mechanics
+
+- **Animations:** Ready-stance idle patrol sway, directional left/right horizontal dives, high leaps, low crouches, center saves, save celebration glow, and beaten stance (respecting `prefers-reduced-motion`).
+- **Movement speeds:** Difficulty-driven profiles (`Easy`: Slow / 640ms dive, `Normal`: Medium / 460ms dive, `Hard`: Fast / 320ms dive) with tuned reaction delays, patrol speeds, read probabilities, and glove reach.
+- **Collision, goal & save detection:** Computes the goalkeeper's live normalized hitbox against the ball's actual goal-line impact point (including power lift). Saves trigger a realistic rebound deflection, cyan impact burst, glove-parry sound, and `SAVED!` banner; goals trigger net shake, fanfare sound, `GOAL!` banner, and score bonuses for top-corner/high-power finishes.
 
 ## Football Shooting Mechanics
 

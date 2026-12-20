@@ -75,7 +75,7 @@
       </button>
 
       <div class="hud-stats" role="status" aria-live="polite">
-        <div class="hud-stat">
+        <div class="hud-stat hud-stat-level">
           <span class="hud-label">Level</span>
           <span id="hud-level" class="hud-value">1</span>
         </div>
@@ -84,6 +84,14 @@
           <span id="hud-score" class="hud-value hud-value-gold">0</span>
         </div>
         <div class="hud-stat">
+          <span class="hud-label">Goals</span>
+          <span id="hud-goals" class="hud-value hud-value-green">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Saves</span>
+          <span id="hud-saves" class="hud-value hud-value-cyan">0</span>
+        </div>
+        <div class="hud-stat hud-stat-shots">
           <span class="hud-label">Shots</span>
           <span id="hud-attempts" class="hud-value">0</span>
         </div>
@@ -249,7 +257,15 @@
             <div id="goal-impact-ring" class="goal-impact-ring" aria-hidden="true"></div>
 
             <!-- Goalkeeper Figure -->
-            <div id="goalkeeper" class="goalkeeper" data-keeper-pos="center" aria-hidden="true">
+            <div
+              id="goalkeeper"
+              class="goalkeeper"
+              data-keeper-pos="center"
+              data-keeper-state="idle"
+              data-keeper-height="mid"
+              data-keeper-speed="normal"
+              aria-hidden="true"
+            >
               <div class="keeper-shadow"></div>
               <svg class="keeper-svg" viewBox="0 0 140 165">
                 <defs>
@@ -346,6 +362,12 @@
               <polygon points="8,16 3,28 11,27" fill="#111827" opacity="0.85" />
               <ellipse cx="23" cy="18" rx="7" ry="4" fill="rgba(255,255,255,0.55)" transform="rotate(-24 23 18)" />
             </svg>
+          </div>
+
+          <!-- Goal / Save Outcome Banner -->
+          <div id="outcome-banner" class="outcome-banner" data-outcome="" aria-live="assertive" aria-hidden="true">
+            <span id="outcome-title" class="outcome-title">GOAL!</span>
+            <span id="outcome-subtitle" class="outcome-subtitle">Top Corner!</span>
           </div>
 
           <!-- Compact Pitch Status Toast -->
@@ -745,6 +767,7 @@
 
   <script src="js/audio.js"></script>
   <script src="js/football.js"></script>
+  <script src="js/goalkeeper.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

@@ -128,6 +128,8 @@
       return {
         x: goalLeft + clampedX * m.goalRect.width,
         y: goalTop + adjustedY * m.goalRect.height,
+        normX: clampedX,
+        normY: adjustedY,
         groundY: goalTop + m.goalRect.height * 1.03,
       };
     }
@@ -258,7 +260,7 @@
       }
     }
 
-    function showImpactRing(x, y, power) {
+    function showImpactRing(x, y, power, isSaved) {
       if (!els.impactRing || !els.goalStage || !els.scene) {
         return;
       }
@@ -271,16 +273,18 @@
       els.impactRing.style.top = relY + "px";
       els.impactRing.style.setProperty(
         "--impact-color",
-        power >= 88 ? "#fb7185" : "#fde047"
+        isSaved ? "#38bdf8" : power >= 88 ? "#fb7185" : "#4ade80"
       );
       els.impactRing.classList.remove("is-active");
       // Trigger reflow so repeated shots restart the burst animation
       void els.impactRing.offsetWidth;
       els.impactRing.classList.add("is-active");
 
-      els.goalStage.classList.remove("net-ripple");
-      void els.goalStage.offsetWidth;
-      els.goalStage.classList.add("net-ripple");
+      if (!isSaved) {
+        els.goalStage.classList.remove("net-ripple");
+        void els.goalStage.offsetWidth;
+        els.goalStage.classList.add("net-ripple");
+      }
     }
 
     function setAimPoint(aimX, aimY, meta) {
@@ -459,15 +463,7 @@
       const spinDir = state.aimX < 0.5 ? -1 : 1;
       const totalSpinDeg = spinDir * (260 + powerRatio * 340);
 
-      function finishShot() {
-        rafId = null;
-        showImpactRing(target.x, target.y, shotPower);
-        clearTrail();
-
-        if (typeof callbacks.onShotComplete === "function") {
-          callbacks.onShotComplete(state.lastShot);
-        }
-
+      function scheduleReset(delayMs) {
         resetTimerId = window.setTimeout(() => {
           state.isShooting = false;
           placeBallAtSpot();
@@ -476,7 +472,89 @@
           if (typeof callbacks.onBallReset === "function") {
             callbacks.onBallReset();
           }
-        }, RESET_DELAY_MS);
+        }, delayMs);
+      }
+
+      function animateDeflection(fromX, fromY, keeperX, keeperDirection) {
+        const deflectDir =
+          keeperDirection === "left"
+            ? -1
+            : keeperDirection === "right"
+              ? 1
+              : fromX < metrics.startX
+                ? -1
+                : 1;
+        const bounceX = fromX + deflectDir * (metrics.goalRect.width * 0.24 + 28);
+        const bounceY = fromY + Math.max(48, metrics.sceneRect.height * 0.14);
+        const bounceStart = performance.now();
+        const bounceDuration = prefersReducedMotion ? 60 : 420;
+
+        function bounceFrame(now) {
+          const bt = clamp((now - bounceStart) / bounceDuration, 0, 1);
+          const ease = 1 - Math.pow(1 - bt, 1.8);
+          const bx = fromX + (bounceX - fromX) * ease;
+          const by = fromY + (bounceY - fromY) * bt - Math.sin(bt * Math.PI) * 32;
+          const bScale = 0.46 + bt * 0.2;
+
+          if (els.ballAnchor) {
+            els.ballAnchor.style.transform =
+              "translate(-50%, -62%) translate(" +
+              (bx - metrics.startX).toFixed(1) +
+              "px, " +
+              (by - metrics.startY).toFixed(1) +
+              "px) scale(" +
+              bScale.toFixed(3) +
+              ")";
+          }
+          if (els.ballSvg) {
+            els.ballSvg.style.transform =
+              "rotate(" + (state.rotationDeg + deflectDir * bt * 240).toFixed(1) + "deg)";
+          }
+          if (els.ballShadow) {
+            els.ballShadow.style.opacity = "0.4";
+          }
+
+          if (bt < 1) {
+            rafId = window.requestAnimationFrame(bounceFrame);
+          } else {
+            rafId = null;
+            scheduleReset(950);
+          }
+        }
+
+        rafId = window.requestAnimationFrame(bounceFrame);
+      }
+
+      function finishShot() {
+        rafId = null;
+        clearTrail();
+
+        const resolvedShot = Object.assign({}, state.lastShot, {
+          aimX: target.normX,
+          aimY: target.normY,
+        });
+
+        let resolveResult = { isSaved: false };
+        if (typeof callbacks.onShotResolve === "function") {
+          resolveResult = callbacks.onShotResolve(resolvedShot) || resolveResult;
+        }
+
+        showImpactRing(target.x, target.y, shotPower, Boolean(resolveResult.isSaved));
+
+        if (typeof callbacks.onShotComplete === "function") {
+          callbacks.onShotComplete(resolvedShot, resolveResult);
+        }
+
+        if (resolveResult.isSaved && !prefersReducedMotion) {
+          animateDeflection(
+            target.x,
+            target.y,
+            resolveResult.keeperX,
+            resolveResult.keeperDirection
+          );
+        } else {
+          scheduleReset(RESET_DELAY_MS);
+        }
       }
 
       function frame(now) {
