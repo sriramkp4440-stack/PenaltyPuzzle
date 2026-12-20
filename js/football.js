@@ -46,6 +46,7 @@
       aimReticle: document.getElementById("aim-reticle"),
       trailLayer: document.getElementById("shot-trail"),
       impactRing: document.getElementById("goal-impact-ring"),
+      kickBurst: document.getElementById("kick-burst"),
     };
 
     const state = {
@@ -334,6 +335,9 @@
         return;
       }
       state.isCharging = true;
+      if (els.ballAnchor) {
+        els.ballAnchor.dataset.charging = "true";
+      }
       state.chargeDirection = state.power >= MAX_POWER ? -1 : 1;
       lastChargeTime = performance.now();
 
@@ -367,6 +371,9 @@
 
     function stopPowerCharge() {
       state.isCharging = false;
+      if (els.ballAnchor) {
+        els.ballAnchor.dataset.charging = "false";
+      }
       if (chargeRafId !== null) {
         window.cancelAnimationFrame(chargeRafId);
         chargeRafId = null;
@@ -447,6 +454,12 @@
       renderTrajectory();
       if (els.ballAnchor) {
         els.ballAnchor.dataset.inFlight = "true";
+        els.ballAnchor.dataset.charging = "false";
+      }
+      if (els.kickBurst) {
+        els.kickBurst.classList.remove("is-active");
+        void els.kickBurst.offsetWidth;
+        els.kickBurst.classList.add("is-active");
       }
 
       if (typeof callbacks.onShotStart === "function") {
@@ -568,6 +581,10 @@
         const offsetX = x - metrics.startX;
         const offsetY = y - metrics.startY;
         const scale = 1 - t * 0.54;
+        // Brief punchy squash-and-stretch on kick launch
+        const launchStretch = rawT < 0.18 ? Math.sin((rawT / 0.18) * Math.PI) * (0.1 + powerRatio * 0.12) : 0;
+        const scaleX = scale * (1 - launchStretch * 0.55);
+        const scaleY = scale * (1 + launchStretch);
 
         if (els.ballAnchor) {
           els.ballAnchor.style.transform =
@@ -576,7 +593,9 @@
             "px, " +
             offsetY.toFixed(1) +
             "px) scale(" +
-            scale.toFixed(3) +
+            scaleX.toFixed(3) +
+            ", " +
+            scaleY.toFixed(3) +
             ")";
         }
 

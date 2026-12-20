@@ -25,6 +25,12 @@ PenaltyPuzzle/
 └── README.md           # Project documentation
 ```
 
+## Sound Effects & Gameplay Animations
+
+- **Web Audio sound engine (`js/audio.js`):** Layered synthesized SFX with filtered white-noise bursts — power-scaled football **kick** (thump + boot snap + whoosh), **goal** (net swish + stadium crowd roar + fanfare), **goalkeeper save** (glove slap + crowd gasp), **level complete** (ascending cheer chime), **failure/timeout** (whistle + descending brass), **post clang**, **barrier block**, and **button clicks**, with synced **Sound On/Off** and volume controls in Menu, Settings, and HUD.
+- **Football animations:** Idle ready pulse, red power-charge glow, penalty-spot kick puff burst, directional launch squash-and-stretch, spinning Bezier flight, fading motion trail, turf-projected shadow, and celebration confetti burst.
+- **Goalkeeper animations:** Ready-stance breathing & patrol, directional horizontal/high/low dives with glow streaks, save celebration bounce, beaten slump, and pause freeze.
+
 ## Background Session Timeout (30 Minutes)
 
 - **Background detection:** Tracks active sessions entering the background via `visibilitychange` and `pagehide` using wall-clock `Date.now()` timestamps (`js/session.js`, persisted in `localStorage`).

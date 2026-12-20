@@ -153,6 +153,7 @@
     elements.carryBonusBadge = document.getElementById("carry-bonus-badge");
     elements.streakBadge = document.getElementById("streak-badge");
     elements.scorePopup = document.getElementById("score-popup");
+    elements.confettiLayer = document.getElementById("confetti-layer");
     elements.outcomeBanner = document.getElementById("outcome-banner");
     elements.outcomeTitle = document.getElementById("outcome-title");
     elements.outcomeSubtitle = document.getElementById("outcome-subtitle");
@@ -543,6 +544,53 @@
     elements.scorePopup.classList.remove("is-floating");
     void elements.scorePopup.offsetWidth;
     elements.scorePopup.classList.add("is-floating");
+  }
+
+  function spawnConfetti(count) {
+    if (!elements.confettiLayer) {
+      return;
+    }
+    const reduced =
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      return;
+    }
+    const colors = ["#fde047", "#4ade80", "#ffffff", "#38bdf8", "#fb7185", "#f59e0b"];
+    const total = Math.min(42, Math.max(8, Number(count) || 20));
+    const frag = document.createDocumentFragment();
+    const created = [];
+
+    for (let i = 0; i < total; i += 1) {
+      const piece = document.createElement("span");
+      piece.className = "confetti-piece";
+      const startLeft = 22 + Math.random() * 56;
+      const startTop = 26 + Math.random() * 20;
+      const dx = (Math.random() - 0.5) * 260;
+      const dy = 110 + Math.random() * 190;
+      const rot = (Math.random() > 0.5 ? 1 : -1) * (280 + Math.random() * 440);
+      const dur = 0.9 + Math.random() * 0.6;
+
+      piece.style.left = startLeft.toFixed(1) + "%";
+      piece.style.top = startTop.toFixed(1) + "%";
+      piece.style.backgroundColor = colors[i % colors.length];
+      piece.style.setProperty("--dx", dx.toFixed(0) + "px");
+      piece.style.setProperty("--dy", dy.toFixed(0) + "px");
+      piece.style.setProperty("--rot", rot.toFixed(0) + "deg");
+      piece.style.setProperty("--fall-duration", dur.toFixed(2) + "s");
+
+      frag.appendChild(piece);
+      created.push(piece);
+    }
+
+    elements.confettiLayer.appendChild(frag);
+    window.setTimeout(() => {
+      created.forEach((node) => {
+        if (node.parentNode) {
+          node.parentNode.removeChild(node);
+        }
+      });
+    }, 1650);
   }
 
   function renderShotPips() {
@@ -1024,6 +1072,7 @@
     const mode = elements.levelModal ? elements.levelModal.dataset.mode : "complete";
     let cfg;
     if (actionType === "primary") {
+      playSfx("playClick");
       // Complete -> Next Level | Failed (all 3 chances used) -> Restart from Level 1
       if (mode === "complete") {
         cfg = scoring.nextLevel();
@@ -1032,6 +1081,7 @@
         resetPauseLimit();
       }
     } else if (actionType === "secondary") {
+      playSfx("playClick");
       if (mode === "complete") {
         cfg = scoring.replayLevel();
       } else {
@@ -1736,6 +1786,7 @@
     // Session Expired Modal (30-min background timeout)
     if (elements.sessionRestartButton) {
       elements.sessionRestartButton.addEventListener("click", () => {
+        playSfx("playClick");
         if (sessionMonitor) {
           sessionMonitor.resetSession();
         }
@@ -1850,6 +1901,7 @@
     // Final Victory Modal
     if (elements.victoryReplayButton) {
       elements.victoryReplayButton.addEventListener("click", () => {
+        playSfx("playClick");
         cancelLevelModalTimer();
         hideOutcomeBanner();
         closeAllModals(false);
@@ -2417,6 +2469,7 @@
           pulseElement(elements.hudScore);
           pulseElement(elements.hudGoals);
           playSfx("playGoal");
+          spawnConfetti(record.streak >= 3 ? 28 : 18);
           const tagText = record.tags.length ? record.tags.join(" · ") : "Back of the Net!";
           showOutcomeBanner("goal", "GOAL!", tagText + " (+" + record.pointsEarned + ")");
           showScorePopup("+" + record.pointsEarned + (record.streak >= 2 ? " x" + record.streak : ""), "goal");
@@ -2449,8 +2502,10 @@
             levelModalTimerId = null;
             if (record.levelResult.status === "victory") {
               playSfx("playVictory");
+              spawnConfetti(42);
             } else if (record.levelResult.status === "complete") {
               playSfx("playLevelComplete");
+              spawnConfetti(28);
             } else {
               playSfx("playLevelFail");
             }

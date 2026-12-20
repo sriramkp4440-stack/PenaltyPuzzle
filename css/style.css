@@ -861,19 +861,22 @@ body.gameplay-active {
 }
 
 .goalkeeper[data-keeper-state="dive-left"] {
-  transform: translate(-50%, var(--keeper-lift)) rotate(-42deg) scaleX(1.06);
+  transform: translate(-50%, var(--keeper-lift)) rotate(-42deg) scaleX(1.08);
+  filter: drop-shadow(8px 4px 10px rgba(56, 189, 248, 0.45));
 }
 
 .goalkeeper[data-keeper-state="dive-right"] {
-  transform: translate(-50%, var(--keeper-lift)) rotate(42deg) scaleX(1.06);
+  transform: translate(-50%, var(--keeper-lift)) rotate(42deg) scaleX(1.08);
+  filter: drop-shadow(-8px 4px 10px rgba(56, 189, 248, 0.45));
 }
 
 .goalkeeper[data-keeper-state="dive-center"] {
-  transform: translate(-50%, calc(var(--keeper-lift) - 6px)) scale(1.05);
+  transform: translate(-50%, calc(var(--keeper-lift) - 6px)) scale(1.08);
+  filter: drop-shadow(0 6px 12px rgba(56, 189, 248, 0.42));
 }
 
 .goalkeeper[data-keeper-state="celebrate"] {
-  filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.85));
+  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.92));
 }
 
 .goalkeeper[data-keeper-state="beaten"] {
@@ -1420,6 +1423,66 @@ body.gameplay-active {
   pointer-events: none;
 }
 
+/* Kick-off burst ring at penalty spot */
+.kick-burst {
+  position: absolute;
+  left: 50%;
+  top: 82.5%;
+  width: 24px;
+  height: 12px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  background: radial-gradient(ellipse, rgba(253, 224, 71, 0.45), transparent 70%);
+  transform: translate(-50%, -50%) scale(0.4);
+  opacity: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.kick-burst.is-active {
+  animation: kick-puff 0.42s ease-out forwards;
+}
+
+@keyframes kick-puff {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.6, 2.2);
+  }
+}
+
+/* Celebration Confetti Layer */
+.confetti-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 7;
+  pointer-events: none;
+}
+
+.confetti-piece {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confetti-fall var(--fall-duration, 1.3s) cubic-bezier(0.2, 0.65, 0.4, 1) forwards;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0px), var(--dy, 180px)) rotate(var(--rot, 540deg)) scale(0.7);
+  }
+}
+
 /* Football on Penalty Spot */
 .ball-anchor {
   position: absolute;
@@ -1431,6 +1494,23 @@ body.gameplay-active {
   will-change: transform;
   z-index: 5;
   pointer-events: none;
+}
+
+.ball-anchor[data-in-flight="false"] .soccer-ball {
+  animation: ball-ready-pulse 2.2s ease-in-out infinite;
+}
+
+.ball-anchor[data-charging="true"] {
+  filter: drop-shadow(0 0 18px rgba(251, 113, 133, 0.85));
+}
+
+@keyframes ball-ready-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
 }
 
 .ball-anchor[data-in-flight="true"] {
@@ -2632,7 +2712,10 @@ body.gameplay-active {
   .bonus-timer.is-low,
   .bonus-timer.is-critical,
   .trophy-svg,
-  .goal-blocker.is-hit {
+  .goal-blocker.is-hit,
+  .kick-burst.is-active,
+  .confetti-piece,
+  .ball-anchor[data-in-flight="false"] .soccer-ball {
     animation: none;
   }
 
