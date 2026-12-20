@@ -69,6 +69,7 @@
   let sessionMonitor = null;
   let levelModalTimerId = null;
   let errorToastTimerId = null;
+  let confettiTimerIds = [];
   let lastTimerWarning = null;
   let holdTimerId = null;
   let holdActive = false;
@@ -644,6 +645,14 @@
     elements.scorePopup.classList.add("is-floating");
   }
 
+  function clearConfetti() {
+    confettiTimerIds.forEach((id) => window.clearTimeout(id));
+    confettiTimerIds = [];
+    if (elements.confettiLayer) {
+      elements.confettiLayer.innerHTML = "";
+    }
+  }
+
   function spawnConfetti(count) {
     if (!elements.confettiLayer) {
       return;
@@ -682,13 +691,15 @@
     }
 
     elements.confettiLayer.appendChild(frag);
-    window.setTimeout(() => {
+    const tid = window.setTimeout(() => {
+      confettiTimerIds = confettiTimerIds.filter((id) => id !== tid);
       created.forEach((node) => {
         if (node.parentNode) {
           node.parentNode.removeChild(node);
         }
       });
     }, 1650);
+    confettiTimerIds.push(tid);
   }
 
   function renderShotPips() {
@@ -1563,8 +1574,8 @@
   function showMenu() {
     cancelLevelModalTimer();
     stopBonusTimer();
+    clearConfetti();
     gameState.isPaused = false;
-    setWorldPaused(false);
     closeAllModals(false);
     lastModalOpener = null;
     clearShootChargeState();
@@ -1575,6 +1586,7 @@
     if (goalkeeper) {
       goalkeeper.reset();
     }
+    setWorldPaused(true);
     setScreen("menu");
     const audio = getAudio();
     if (audio && typeof audio.stopMusic === "function") {
@@ -2593,11 +2605,15 @@
       const audio = getAudio();
       if (document.hidden) {
         stopBonusTimer();
+        setWorldPaused(true);
         if (audio && typeof audio.stopMusic === "function") {
           audio.stopMusic();
         }
       } else if (!gameState.isPaused && (!sessionMonitor || !sessionMonitor.state.isExpired)) {
-        startBonusTimer();
+        if (gameState.screen === "game" && !gameState.activeModal) {
+          setWorldPaused(false);
+          startBonusTimer();
+        }
         if (gameState.screen === "game" && audio && typeof audio.startMusic === "function") {
           audio.startMusic();
         }
@@ -2829,6 +2845,7 @@
     initFootball();
     setGameplayActive(true);
     setScreen("menu");
+    setWorldPaused(true);
     updateViewportState();
     applySettings();
     updateSelectionUI();
@@ -2868,10 +2885,14 @@
     resetMatch: () => {
       haltBonusTimer();
       cancelLevelModalTimer();
+      clearConfetti();
+      hideErrorMessage();
+      hideOutcomeBanner();
       resetPauseLimit();
       if (scoring) {
-        scoring.resetMatch();
+        const cfg = scoring.resetMatch();
         resetBonusTimer(scoring.getLevelDurationSeconds());
+        applyLevelToGoalkeeper(cfg);
       }
       if (football) {
         football.reset(true);
@@ -2879,11 +2900,18 @@
       if (goalkeeper) {
         goalkeeper.reset();
       }
+      if (sessionMonitor) {
+        sessionMonitor.resetSession();
+      }
       gameState.selectedZone = null;
       updateSelectionUI();
       updateHud();
+      syncSessionActivity();
       if (gameState.screen === "game") {
+        setWorldPaused(false);
         startBonusTimer();
+      } else {
+        setWorldPaused(true);
       }
     },
     startGame,

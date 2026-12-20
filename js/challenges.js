@@ -118,10 +118,19 @@
       });
     }
 
+    function hasMovingBlockers() {
+      return state.blockers.some((b) => b.speed > 0);
+    }
+
     function setLevel(levelConfig) {
       state.config = levelConfig || null;
       state.level = levelConfig ? levelConfig.level : 1;
       buildBlockers(levelConfig ? levelConfig.challenge : null);
+      if (hasMovingBlockers() && !state.isPaused) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
     }
 
     function randomizePositions() {
@@ -165,13 +174,12 @@
     }
 
     function updateFrame(now) {
-      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
-      state.lastFrameTime = now;
-
-      if (state.isPaused) {
-        rafId = window.requestAnimationFrame(updateFrame);
+      if (state.isPaused || !hasMovingBlockers()) {
+        rafId = null;
         return;
       }
+      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
+      state.lastFrameTime = now;
 
       const prefersReducedMotion =
         window.matchMedia &&
@@ -206,8 +214,14 @@
     }
 
     function setPaused(paused) {
-      state.isPaused = Boolean(paused);
+      const next = Boolean(paused);
+      state.isPaused = next;
       state.lastFrameTime = performance.now();
+      if (next || !hasMovingBlockers()) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
     }
 
     function stopLoop() {
@@ -220,9 +234,8 @@
     function reset() {
       clearDom();
       state.config = null;
+      stopLoop();
     }
-
-    startLoop();
 
     return {
       state,

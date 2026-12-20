@@ -328,13 +328,12 @@
     }
 
     function updateFrame(now) {
-      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
-      state.lastFrameTime = now;
-
       if (state.isPaused) {
-        rafId = window.requestAnimationFrame(updateFrame);
+        rafId = null;
         return;
       }
+      const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
+      state.lastFrameTime = now;
 
       const profile = getProfile();
       const prefersReducedMotion =
@@ -392,6 +391,11 @@
       state.lastFrameTime = performance.now();
       if (els.keeper) {
         els.keeper.dataset.paused = String(next);
+      }
+      if (next) {
+        stopLoop();
+      } else {
+        startLoop();
       }
     }
 

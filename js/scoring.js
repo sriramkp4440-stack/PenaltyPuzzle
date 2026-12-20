@@ -316,15 +316,6 @@
       return { points, tags, isCorner, isTop, isPowerStrike, streakBonus };
     }
 
-    function tickBonusTime(seconds) {
-      if (state.levelStatus !== "playing") {
-        return state.bonusTimeRemaining;
-      }
-      const delta = Number.isFinite(Number(seconds)) ? Number(seconds) : 1;
-      state.bonusTimeRemaining = Math.max(0, state.bonusTimeRemaining - delta);
-      return state.bonusTimeRemaining;
-    }
-
     function setRemainingTime(seconds) {
       const val = Number(seconds);
       if (Number.isFinite(val)) {
@@ -355,14 +346,6 @@
 
     function getLevelDurationSeconds() {
       return LEVEL_DURATION_SECONDS + state.accumulatedBonusSeconds;
-    }
-
-    function resetBonusTime() {
-      const totalDuration = getLevelDurationSeconds();
-      state.levelStartDurationSeconds = totalDuration;
-      state.bonusTimeTotal = totalDuration;
-      state.bonusTimeRemaining = totalDuration;
-      return state.bonusTimeRemaining;
     }
 
     function checkLevelCondition() {
@@ -614,10 +597,8 @@
       getLevelConfig: () => getLevelConfig(state.level),
       getLevelDurationSeconds,
       evaluateGoalFrame,
-      tickBonusTime,
       setRemainingTime,
       expireTime,
-      resetBonusTime,
       recordShot,
       getAccuracy,
       getOverallAccuracy,
