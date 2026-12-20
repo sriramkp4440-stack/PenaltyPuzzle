@@ -23,6 +23,19 @@
     data-input="mouse"
     data-show-hints="true"
   >
+    <!-- Screen-reader live announcement region -->
+    <div id="sr-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Accessible Error / Validation Toast -->
+    <div id="error-toast" class="error-toast" role="alert" aria-live="assertive" hidden>
+      <span id="error-toast-text" class="error-toast-text"></span>
+      <button
+        type="button"
+        id="error-toast-close"
+        class="error-toast-close"
+        aria-label="Dismiss message"
+      >×</button>
+    </div>
     <!-- Live Stadium Background Layer -->
     <div class="stadium-backdrop" aria-hidden="true">
       <div class="stadium-sky"></div>
@@ -639,8 +652,10 @@
         <ul class="help-list">
           <li><strong>Aim your shot:</strong> Click/tap directly inside the goal mouth, drag upward from the ball, or press <code>A</code>/<code>←</code>, <code>W</code>/<code>↑</code>, <code>D</code>/<code>→</code>.</li>
           <li><strong>Shot power:</strong> Use the <strong>Shot Power</strong> bar, swipe farther for more power, press <code>Q</code>/<code>E</code> (or <code>-</code>/<code>+</code>), or <strong>hold Shoot / Space</strong> to charge.</li>
-          <li><strong>Take the penalty:</strong> Release an upward swipe, tap <strong>Shoot</strong>, or press <code>Space</code> / <code>Enter</code>.</li>
-          <li><strong>Reset aim:</strong> Press <strong>Reset</strong> or <code>Esc</code> to clear your target and reset the ball.</li>
+          <li><strong>Take the penalty:</strong> Release an upward swipe, tap <strong>Shoot</strong>, or press <code>Space</code> / <code>Enter</code>. Press <strong>Reset</strong> or <code>Esc</code> to clear aim.</li>
+          <li><strong>Campaign &amp; chances:</strong> Complete <strong>10 levels</strong> (Very Easy → Master). Each level gives <strong>3 chances</strong>; any save, block, or miss uses 1 chance. Failing all 3 restarts from Level 1.</li>
+          <li><strong>Timer &amp; bonus:</strong> Every level starts with <strong>3:00</strong>. Clearing in <strong>1:30 or less</strong> awards a cumulative <strong>+1:00 bonus</strong> carried to subsequent levels.</li>
+          <li><strong>Pause &amp; timeout:</strong> Pause up to <strong>5 times</strong> per session with <strong>Pause</strong> or <code>P</code>. Leaving the game in the background for <strong>30 minutes</strong> expires the session.</li>
         </ul>
         <div class="modal-actions">
           <button
@@ -678,8 +693,8 @@
         <div class="settings-group">
           <div class="setting-row">
             <div class="setting-text">
-              <span class="setting-title">Sound Effects</span>
-              <span class="setting-desc">Enable UI and gameplay sound cues</span>
+              <span id="setting-sound-title" class="setting-title">Sound Effects</span>
+              <span id="setting-sound-desc" class="setting-desc">Kicks, goals, saves, and button clicks</span>
             </div>
             <button
               type="button"
@@ -687,6 +702,8 @@
               class="toggle-btn"
               role="switch"
               aria-checked="true"
+              aria-labelledby="setting-sound-title"
+              aria-describedby="setting-sound-desc"
             >
               On
             </button>
@@ -694,7 +711,7 @@
 
           <div class="setting-row setting-row-stack">
             <div class="setting-header">
-              <label for="setting-volume-range" class="setting-title">Master Volume</label>
+              <label for="setting-volume-range" class="setting-title">SFX Volume</label>
               <span id="setting-volume-value" class="setting-value">70%</span>
             </div>
             <div class="volume-control-row">
@@ -706,6 +723,7 @@
                 max="100"
                 step="5"
                 value="70"
+                aria-label="Sound effects volume"
               />
               <button
                 type="button"
@@ -714,6 +732,43 @@
               >
                 Test
               </button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-text">
+              <span id="setting-music-title" class="setting-title">Background Music</span>
+              <span id="setting-music-desc" class="setting-desc">Ambient stadium pulse during matches</span>
+            </div>
+            <button
+              type="button"
+              id="setting-music-toggle"
+              class="toggle-btn"
+              role="switch"
+              aria-checked="true"
+              aria-labelledby="setting-music-title"
+              aria-describedby="setting-music-desc"
+            >
+              On
+            </button>
+          </div>
+
+          <div class="setting-row setting-row-stack">
+            <div class="setting-header">
+              <label for="setting-music-volume-range" class="setting-title">Music Volume</label>
+              <span id="setting-music-volume-value" class="setting-value">35%</span>
+            </div>
+            <div class="volume-control-row">
+              <input
+                type="range"
+                id="setting-music-volume-range"
+                class="volume-slider"
+                min="0"
+                max="100"
+                step="5"
+                value="35"
+                aria-label="Background music volume"
+              />
             </div>
           </div>
 
@@ -997,12 +1052,55 @@
           >
             Resume Game
           </button>
+          <div class="menu-secondary-row">
+            <button
+              type="button"
+              id="pause-restart-btn"
+              class="menu-btn menu-btn-danger modal-btn"
+            >
+              Restart Match
+            </button>
+            <button
+              type="button"
+              id="pause-menu-btn"
+              class="menu-btn menu-btn-secondary modal-btn"
+            >
+              Main Menu
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Restart Confirmation Modal -->
+    <div
+      id="restart-confirm-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="restart-confirm-title"
+      hidden
+    >
+      <div class="modal-card modal-card-compact">
+        <span class="level-result-badge">Confirm Restart</span>
+        <h2 id="restart-confirm-title">Restart from Level 1?</h2>
+        <p class="modal-message">
+          Restarting will reset your level, score, streak, carried bonus time, chances, and remaining pauses back to Level 1.
+        </p>
+        <div class="modal-actions">
           <button
             type="button"
-            id="pause-menu-btn"
+            id="restart-cancel-btn"
             class="menu-btn menu-btn-secondary modal-btn"
           >
-            Main Menu
+            Cancel
+          </button>
+          <button
+            type="button"
+            id="restart-confirm-btn"
+            class="menu-btn menu-btn-danger modal-btn"
+          >
+            Confirm Restart
           </button>
         </div>
       </div>

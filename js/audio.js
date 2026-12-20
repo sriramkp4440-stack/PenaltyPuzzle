@@ -11,6 +11,14 @@
   let noiseBuffer = null;
   let enabled = true;
   let volume = 0.7;
+  let musicEnabled = true;
+  let musicVolume = 0.35;
+  let musicIntervalId = null;
+  let musicStep = 0;
+  let musicShouldPlay = false;
+
+  const MUSIC_BASS_NOTES = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
+  const MUSIC_PAD_NOTES = [220, 261.63, 293.66, 329.63];
 
   function ensureContext() {
     if (!audioCtx) {
@@ -290,6 +298,78 @@
     playTone({ type: "triangle", freq: 783.99, duration: 0.18, gain: 0.18, delay: 0.09 });
   }
 
+  function playMusicTick() {
+    if (!musicEnabled || musicVolume <= 0 || !musicShouldPlay) {
+      return;
+    }
+    const ctx = ensureContext();
+    if (!ctx || ctx.state !== "running") {
+      return;
+    }
+    const now = ctx.currentTime;
+    const bassFreq = MUSIC_BASS_NOTES[musicStep % MUSIC_BASS_NOTES.length];
+    const padFreq = MUSIC_PAD_NOTES[Math.floor(musicStep / 2) % MUSIC_PAD_NOTES.length];
+
+    // Soft rhythmic stadium pulse
+    const bassOsc = ctx.createOscillator();
+    const bassGain = ctx.createGain();
+    bassOsc.type = "triangle";
+    bassOsc.frequency.setValueAtTime(bassFreq, now);
+    bassGain.gain.setValueAtTime(0.0001, now);
+    bassGain.gain.linearRampToValueAtTime(0.06 * musicVolume, now + 0.03);
+    bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+    bassOsc.connect(bassGain);
+    bassGain.connect(ctx.destination);
+    bassOsc.start(now);
+    bassOsc.stop(now + 0.45);
+
+    // Subtle warm pad chord every 2 beats
+    if (musicStep % 2 === 0) {
+      const padOsc = ctx.createOscillator();
+      const padGain = ctx.createGain();
+      padOsc.type = "sine";
+      padOsc.frequency.setValueAtTime(padFreq, now);
+      padGain.gain.setValueAtTime(0.0001, now);
+      padGain.gain.linearRampToValueAtTime(0.035 * musicVolume, now + 0.15);
+      padGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+      padOsc.connect(padGain);
+      padGain.connect(ctx.destination);
+      padOsc.start(now);
+      padOsc.stop(now + 0.94);
+    }
+
+    musicStep += 1;
+  }
+
+  function startMusic() {
+    musicShouldPlay = true;
+    if (!musicEnabled || musicVolume <= 0 || musicIntervalId !== null) {
+      return;
+    }
+    ensureContext();
+    playMusicTick();
+    musicIntervalId = window.setInterval(playMusicTick, 520);
+  }
+
+  function stopMusic() {
+    musicShouldPlay = false;
+    if (musicIntervalId !== null) {
+      window.clearInterval(musicIntervalId);
+      musicIntervalId = null;
+    }
+  }
+
+  function syncMusicPlayback() {
+    if (musicShouldPlay && musicEnabled && musicVolume > 0) {
+      if (musicIntervalId === null) {
+        musicIntervalId = window.setInterval(playMusicTick, 520);
+      }
+    } else if (musicIntervalId !== null) {
+      window.clearInterval(musicIntervalId);
+      musicIntervalId = null;
+    }
+  }
+
   window.PenaltyAudio = {
     setEnabled(nextEnabled) {
       enabled = Boolean(nextEnabled);
@@ -300,8 +380,24 @@
         volume = Math.min(1, Math.max(0, parsed));
       }
     },
+    setMusicEnabled(nextEnabled) {
+      musicEnabled = Boolean(nextEnabled);
+      syncMusicPlayback();
+    },
+    setMusicVolume(nextVolume) {
+      const parsed = Number(nextVolume);
+      if (Number.isFinite(parsed)) {
+        musicVolume = Math.min(1, Math.max(0, parsed));
+        syncMusicPlayback();
+      }
+    },
+    startMusic,
+    stopMusic,
+    isSupported() {
+      return Boolean(window.AudioContext || window.webkitAudioContext);
+    },
     getState() {
-      return { enabled, volume };
+      return { enabled, volume, musicEnabled, musicVolume };
     },
     unlock: ensureContext,
     playClick,

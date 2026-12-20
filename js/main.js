@@ -24,6 +24,8 @@
   const DEFAULT_SETTINGS = {
     soundEnabled: true,
     volume: 70,
+    musicEnabled: true,
+    musicVolume: 35,
     difficulty: "normal",
     showHints: true,
   };
@@ -66,6 +68,8 @@
   let levelTimer = null;
   let sessionMonitor = null;
   let levelModalTimerId = null;
+  let errorToastTimerId = null;
+  let lastTimerWarning = null;
   let holdTimerId = null;
   let holdActive = false;
   let suppressNextShootClick = false;
@@ -108,6 +112,13 @@
         volume: Number.isFinite(Number(parsed.volume))
           ? Math.min(100, Math.max(0, Math.round(Number(parsed.volume))))
           : DEFAULT_SETTINGS.volume,
+        musicEnabled:
+          typeof parsed.musicEnabled === "boolean"
+            ? parsed.musicEnabled
+            : DEFAULT_SETTINGS.musicEnabled,
+        musicVolume: Number.isFinite(Number(parsed.musicVolume))
+          ? Math.min(100, Math.max(0, Math.round(Number(parsed.musicVolume))))
+          : DEFAULT_SETTINGS.musicVolume,
         difficulty: DIFFICULTIES.includes(parsed.difficulty)
           ? parsed.difficulty
           : DEFAULT_SETTINGS.difficulty,
@@ -131,6 +142,10 @@
 
   function cacheElements() {
     elements.app = document.getElementById("app");
+    elements.srAnnouncer = document.getElementById("sr-announcer");
+    elements.errorToast = document.getElementById("error-toast");
+    elements.errorToastText = document.getElementById("error-toast-text");
+    elements.errorToastClose = document.getElementById("error-toast-close");
     elements.gameContainer = document.getElementById("game-container");
     elements.statusMessage = document.getElementById("status-message");
     elements.selectionIndicator = document.getElementById("selection-indicator");
@@ -180,6 +195,9 @@
     elements.settingVolumeRange = document.getElementById("setting-volume-range");
     elements.settingVolumeValue = document.getElementById("setting-volume-value");
     elements.settingTestSoundButton = document.getElementById("setting-test-sound-btn");
+    elements.settingMusicToggle = document.getElementById("setting-music-toggle");
+    elements.settingMusicVolumeRange = document.getElementById("setting-music-volume-range");
+    elements.settingMusicVolumeValue = document.getElementById("setting-music-volume-value");
     elements.difficultyButtons = Array.from(document.querySelectorAll(".segment-btn[data-difficulty]"));
     elements.settingHintsToggle = document.getElementById("setting-hints-toggle");
     elements.settingsResetButton = document.getElementById("settings-reset-btn");
@@ -198,7 +216,12 @@
     elements.pauseScore = document.getElementById("pause-score");
     elements.pauseTime = document.getElementById("pause-time");
     elements.resumeButton = document.getElementById("resume-btn");
+    elements.pauseRestartButton = document.getElementById("pause-restart-btn");
     elements.pauseMenuButton = document.getElementById("pause-menu-btn");
+
+    elements.restartConfirmModal = document.getElementById("restart-confirm-modal");
+    elements.restartCancelButton = document.getElementById("restart-cancel-btn");
+    elements.restartConfirmButton = document.getElementById("restart-confirm-btn");
 
     elements.sessionExpiredModal = document.getElementById("session-expired-modal");
     elements.sessionExpiredMessage = document.getElementById("session-expired-message");
@@ -339,6 +362,45 @@
     updateInputBadge();
   }
 
+  function announce(message) {
+    if (!elements.srAnnouncer) {
+      return;
+    }
+    elements.srAnnouncer.textContent = "";
+    window.setTimeout(() => {
+      if (elements.srAnnouncer) {
+        elements.srAnnouncer.textContent = message;
+      }
+    }, 20);
+  }
+
+  function hideErrorMessage() {
+    if (errorToastTimerId !== null) {
+      window.clearTimeout(errorToastTimerId);
+      errorToastTimerId = null;
+    }
+    if (elements.errorToast) {
+      elements.errorToast.hidden = true;
+    }
+  }
+
+  function showErrorMessage(message) {
+    if (!elements.errorToast || !elements.errorToastText) {
+      setStatus(message);
+      return;
+    }
+    hideErrorMessage();
+    elements.errorToastText.textContent = message;
+    elements.errorToast.hidden = false;
+    announce(message);
+    errorToastTimerId = window.setTimeout(() => {
+      errorToastTimerId = null;
+      if (elements.errorToast) {
+        elements.errorToast.hidden = true;
+      }
+    }, 3800);
+  }
+
   function applySettings() {
     gameState.soundEnabled = gameState.settings.soundEnabled;
 
@@ -346,6 +408,12 @@
     if (audio) {
       audio.setEnabled(gameState.settings.soundEnabled);
       audio.setVolume(gameState.settings.volume / 100);
+      if (typeof audio.setMusicEnabled === "function") {
+        audio.setMusicEnabled(gameState.settings.musicEnabled);
+      }
+      if (typeof audio.setMusicVolume === "function") {
+        audio.setMusicVolume(gameState.settings.musicVolume / 100);
+      }
     }
 
     if (elements.app) {
@@ -375,6 +443,20 @@
 
     if (elements.settingVolumeValue) {
       elements.settingVolumeValue.textContent = gameState.settings.volume + "%";
+    }
+
+    if (elements.settingMusicToggle) {
+      const musicOn = gameState.settings.musicEnabled;
+      elements.settingMusicToggle.setAttribute("aria-checked", String(musicOn));
+      elements.settingMusicToggle.textContent = musicOn ? "On" : "Off";
+    }
+
+    if (elements.settingMusicVolumeRange) {
+      elements.settingMusicVolumeRange.value = String(gameState.settings.musicVolume);
+    }
+
+    if (elements.settingMusicVolumeValue) {
+      elements.settingMusicVolumeValue.textContent = gameState.settings.musicVolume + "%";
     }
 
     elements.difficultyButtons.forEach((btn) => {
@@ -516,6 +598,15 @@
         if (scoring && scoring.state.levelStatus === "playing") {
           scoring.setRemainingTime(info.remainingMs / 1000);
           gameState.bonusTimeRemaining = info.remainingSeconds;
+          if (info.remainingSeconds === 30 && lastTimerWarning !== 30) {
+            lastTimerWarning = 30;
+            announce("30 seconds remaining.");
+          } else if (info.remainingSeconds === 10 && lastTimerWarning !== 10) {
+            lastTimerWarning = 10;
+            announce("10 seconds remaining!");
+          } else if (info.remainingSeconds > 30) {
+            lastTimerWarning = null;
+          }
         }
         updateBonusTimerUI();
       },
@@ -725,12 +816,12 @@
       return false;
     }
     if (football && football.state.isShooting) {
-      setStatus("Wait for the shot to finish before pausing.");
+      showErrorMessage("Wait for the current shot to finish before pausing.");
       return false;
     }
     if (gameState.pausesRemaining <= 0) {
       playSfx("playClick");
-      setStatus("No pauses remaining (0/" + MAX_PAUSES + ").");
+      showErrorMessage("No pauses remaining (0/" + MAX_PAUSES + " used this session).");
       updatePauseUI();
       return false;
     }
@@ -916,6 +1007,10 @@
       );
     }
     startBonusTimer();
+    const audio = getAudio();
+    if (audio && typeof audio.startMusic === "function") {
+      audio.startMusic();
+    }
     if (elements.gameContainer) {
       elements.gameContainer.focus({ preventScroll: true });
     }
@@ -1271,6 +1366,9 @@
     if (name === "session-expired") {
       return elements.sessionExpiredModal;
     }
+    if (name === "restart-confirm") {
+      return elements.restartConfirmModal;
+    }
     return null;
   }
 
@@ -1284,6 +1382,7 @@
       elements.victoryModal,
       elements.pauseModal,
       elements.sessionExpiredModal,
+      elements.restartConfirmModal,
     ].forEach((modal) => {
       if (modal) {
         modal.hidden = true;
@@ -1453,6 +1552,10 @@
       goalkeeper.reset();
     }
     setScreen("menu");
+    const audio = getAudio();
+    if (audio && typeof audio.stopMusic === "function") {
+      audio.stopMusic();
+    }
     if (sessionMonitor) {
       sessionMonitor.setSessionActive(false);
     }
@@ -1556,6 +1659,74 @@
     dispatchGameInput("volume", { volume: parsed });
   }
 
+  function toggleMusic() {
+    gameState.settings.musicEnabled = !gameState.settings.musicEnabled;
+    saveSettings();
+    applySettings();
+    if (gameState.settings.musicEnabled && gameState.screen === "game") {
+      const audio = getAudio();
+      if (audio && typeof audio.startMusic === "function") {
+        audio.startMusic();
+      }
+    }
+    playSfx("playClick");
+    dispatchGameInput("music", { musicEnabled: gameState.settings.musicEnabled });
+  }
+
+  function setMusicVolume(percent) {
+    const parsed = Math.min(100, Math.max(0, Math.round(Number(percent) || 0)));
+    gameState.settings.musicVolume = parsed;
+    if (parsed > 0 && !gameState.settings.musicEnabled) {
+      gameState.settings.musicEnabled = true;
+    }
+    saveSettings();
+    applySettings();
+    dispatchGameInput("music-volume", { volume: parsed });
+  }
+
+  function openRestartConfirm() {
+    playSfx("playClick");
+    openModal("restart-confirm", elements.pauseRestartButton, elements.restartCancelButton);
+  }
+
+  function cancelRestartConfirm() {
+    playSfx("playClick");
+    if (gameState.isPaused) {
+      openModal("pause", elements.hudPauseButton, elements.resumeButton);
+    } else {
+      closeAllModals(true);
+    }
+  }
+
+  function confirmRestartMatch() {
+    playSfx("playClick");
+    cancelLevelModalTimer();
+    hideOutcomeBanner();
+    hideErrorMessage();
+    closeAllModals(false);
+    if (sessionMonitor) {
+      sessionMonitor.resetSession();
+    }
+    if (scoring) {
+      const cfg = scoring.resetMatch();
+      resetPauseLimit();
+      resetBonusTimer(scoring.getLevelDurationSeconds());
+      if (football) {
+        football.reset(true);
+      }
+      if (goalkeeper) {
+        applyLevelToGoalkeeper(cfg);
+        goalkeeper.reset();
+      }
+      gameState.selectedZone = null;
+      updateSelectionUI();
+      updateHud();
+      syncSessionActivity();
+      announce("Match restarted from Level 1.");
+      openLevelIntro(cfg);
+    }
+  }
+
   function setDifficulty(difficulty) {
     if (!DIFFICULTIES.includes(difficulty)) {
       return;
@@ -1633,7 +1804,7 @@
       return;
     }
     if (!gameState.selectedZone) {
-      setStatus("Pick Left, Center, or Right on the goal first.");
+      showErrorMessage("Please aim at Left, Center, or Right inside the goal first.");
       playSfx("playClick");
       return;
     }
@@ -1779,8 +1950,17 @@
     if (elements.resumeButton) {
       elements.resumeButton.addEventListener("click", resumeGame);
     }
+    if (elements.pauseRestartButton) {
+      elements.pauseRestartButton.addEventListener("click", openRestartConfirm);
+    }
     if (elements.pauseMenuButton) {
       elements.pauseMenuButton.addEventListener("click", showMenu);
+    }
+    if (elements.restartCancelButton) {
+      elements.restartCancelButton.addEventListener("click", cancelRestartConfirm);
+    }
+    if (elements.restartConfirmButton) {
+      elements.restartConfirmButton.addEventListener("click", confirmRestartMatch);
     }
 
     // Session Expired Modal (30-min background timeout)
@@ -1836,6 +2016,11 @@
     }
     if (elements.settingTestSoundButton) {
       elements.settingTestSoundButton.addEventListener("click", () => {
+        const audio = getAudio();
+        if (audio && typeof audio.isSupported === "function" && !audio.isSupported()) {
+          showErrorMessage("Audio is not supported in this browser.");
+          return;
+        }
         if (!gameState.settings.soundEnabled) {
           gameState.settings.soundEnabled = true;
           saveSettings();
@@ -1843,6 +2028,17 @@
         }
         playSfx("playTest");
       });
+    }
+    if (elements.settingMusicToggle) {
+      elements.settingMusicToggle.addEventListener("click", toggleMusic);
+    }
+    if (elements.settingMusicVolumeRange) {
+      elements.settingMusicVolumeRange.addEventListener("input", (event) => {
+        setMusicVolume(event.target.value);
+      });
+    }
+    if (elements.errorToastClose) {
+      elements.errorToastClose.addEventListener("click", hideErrorMessage);
     }
     elements.difficultyButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2207,6 +2403,33 @@
       const key = event.key.toLowerCase();
 
       if (gameState.activeModal) {
+        // Accessible focus trap inside the active modal dialog
+        if (event.key === "Tab") {
+          const activeModalEl = getModalElement(gameState.activeModal);
+          if (activeModalEl) {
+            const focusables = Array.from(
+              activeModalEl.querySelectorAll(
+                'button:not([disabled]):not([hidden]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+              )
+            ).filter((el) => el.offsetParent !== null);
+            if (focusables.length > 0) {
+              const first = focusables[0];
+              const last = focusables[focusables.length - 1];
+              if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+              }
+            }
+          }
+          return;
+        }
+        if (gameState.activeModal === "restart-confirm" && key === "escape") {
+          cancelRestartConfirm();
+          return;
+        }
         if (gameState.activeModal === "pause" && (key === "escape" || key === "p")) {
           resumeGame();
           return;
@@ -2321,10 +2544,17 @@
     }
 
     document.addEventListener("visibilitychange", () => {
+      const audio = getAudio();
       if (document.hidden) {
         stopBonusTimer();
+        if (audio && typeof audio.stopMusic === "function") {
+          audio.stopMusic();
+        }
       } else if (!gameState.isPaused && (!sessionMonitor || !sessionMonitor.state.isExpired)) {
         startBonusTimer();
+        if (gameState.screen === "game" && audio && typeof audio.startMusic === "function") {
+          audio.startMusic();
+        }
       }
     });
   }
@@ -2439,6 +2669,7 @@
           showOutcomeBanner("miss", label, chanceMsg);
           showScorePopup(label, "miss");
           setStatus(label + " " + chanceMsg);
+          announce(label + " " + chanceMsg);
         } else if (record.outcome === "block") {
           pulseElement(elements.hudFailed);
           pulseElement(elements.hudChances);
@@ -2452,6 +2683,7 @@
           showOutcomeBanner("miss", "BLOCKED!", chanceMsg);
           showScorePopup("BLOCKED!", "miss");
           setStatus("Blocked by barrier! " + chanceMsg);
+          announce("Blocked! " + chanceMsg);
         } else if (record.outcome === "save") {
           pulseElement(elements.hudFailed);
           pulseElement(elements.hudChances);
@@ -2465,6 +2697,7 @@
           showOutcomeBanner("save", "SAVED!", chanceMsg);
           showScorePopup("SAVED", "save");
           setStatus("Saved! " + chanceMsg);
+          announce("Saved! " + chanceMsg);
         } else {
           pulseElement(elements.hudScore);
           pulseElement(elements.hudGoals);
@@ -2474,6 +2707,7 @@
           showOutcomeBanner("goal", "GOAL!", tagText + " (+" + record.pointsEarned + ")");
           showScorePopup("+" + record.pointsEarned + (record.streak >= 2 ? " x" + record.streak : ""), "goal");
           setStatus("GOAL! +" + record.pointsEarned + " points (" + tagText + ").");
+          announce("Goal! Plus " + record.pointsEarned + " points.");
         }
 
         dispatchGameInput("result", {
@@ -2615,8 +2849,11 @@
     closeModals: () => closeAllModals(true),
     openExit,
     toggleSound,
+    toggleMusic,
     setVolume,
+    setMusicVolume,
     setDifficulty,
+    showErrorMessage,
     toggleHints,
     resetSettings,
     selectZone,

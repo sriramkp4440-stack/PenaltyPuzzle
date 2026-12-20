@@ -25,6 +25,13 @@ PenaltyPuzzle/
 └── README.md           # Project documentation
 ```
 
+## Settings, Accessibility & UX
+
+- **Sound & Music settings:** Independent **Sound Effects** toggle + **SFX Volume** slider (with **Test** button) and **Background Music** toggle + **Music Volume** slider (ambient stadium pulse pausing automatically in menus and hidden tabs), persisted in `localStorage`.
+- **Restart confirmation:** **Restart Match** inside the Pause menu prompts a confirmation dialog before resetting progress, score, bonus time, chances, and pauses back to Level 1.
+- **Clear error & validation alerts:** Dismissible `role="alert"` toast notifications for missing aim, mid-shot pause attempts, exhausted pauses, and unsupported audio.
+- **Accessibility:** Modal `Tab`/`Shift+Tab` focus trap, screen-reader live announcer (`#sr-announcer`) for goals/saves/blocks/timer warnings, labelled switches & sliders (`aria-labelledby` / `aria-describedby`), high-contrast `:focus-visible` outlines, enlarged touch sliders on mobile, and full `prefers-reduced-motion` support.
+
 ## Sound Effects & Gameplay Animations
 
 - **Web Audio sound engine (`js/audio.js`):** Layered synthesized SFX with filtered white-noise bursts — power-scaled football **kick** (thump + boot snap + whoosh), **goal** (net swish + stadium crowd roar + fanfare), **goalkeeper save** (glove slap + crowd gasp), **level complete** (ascending cheer chime), **failure/timeout** (whistle + descending brass), **post clang**, **barrier block**, and **button clicks**, with synced **Sound On/Off** and volume controls in Menu, Settings, and HUD.
