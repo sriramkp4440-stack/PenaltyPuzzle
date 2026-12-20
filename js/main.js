@@ -1,5 +1,5 @@
 /**
- * Penalty Puzzle - Main entry point with responsive multi-device support.
+ * Penalty Puzzle - Main UI, responsive layout, and multi-device input controller.
  */
 
 (function () {
@@ -19,9 +19,14 @@
   const gameState = {
     initialized: false,
     gameplayActive: true,
+    screen: "menu",
+    helpOpen: false,
+    soundEnabled: true,
+    level: 1,
     score: 0,
     attempts: 0,
     selectedZone: null,
+    keeperPosition: "center",
     device: "desktop",
     orientation: "landscape",
     primaryInput: "mouse",
@@ -41,6 +46,25 @@
     elements.selectionIndicator = document.getElementById("selection-indicator");
     elements.deviceBadge = document.getElementById("device-badge");
     elements.inputBadge = document.getElementById("input-badge");
+    elements.menuDeviceInfo = document.getElementById("menu-device-info");
+
+    elements.hudLevel = document.getElementById("hud-level");
+    elements.hudScore = document.getElementById("hud-score");
+    elements.hudAttempts = document.getElementById("hud-attempts");
+    elements.hudHomeButton = document.getElementById("hud-home-btn");
+    elements.hudMenuButton = document.getElementById("hud-menu-btn");
+    elements.hudSoundButton = document.getElementById("hud-sound-btn");
+
+    elements.mainMenu = document.getElementById("main-menu");
+    elements.playButton = document.getElementById("play-btn");
+    elements.howToPlayButton = document.getElementById("how-to-play-btn");
+    elements.menuSoundButton = document.getElementById("menu-sound-btn");
+
+    elements.helpModal = document.getElementById("help-modal");
+    elements.closeHelpButton = document.getElementById("close-help-btn");
+
+    elements.goalkeeper = document.getElementById("goalkeeper");
+    elements.goalZones = Array.from(document.querySelectorAll(".goal-zone"));
     elements.zoneButtons = Array.from(document.querySelectorAll(".zone-btn"));
     elements.shootButton = document.getElementById("shoot-btn");
     elements.resetButton = document.getElementById("reset-btn");
@@ -80,6 +104,9 @@
     gameState.device = detectDeviceType();
     gameState.orientation = detectOrientation();
 
+    const deviceLabel =
+      formatLabel(gameState.device) + " · " + formatLabel(gameState.orientation);
+
     if (elements.app) {
       elements.app.dataset.device = gameState.device;
       elements.app.dataset.orientation = gameState.orientation;
@@ -87,8 +114,11 @@
     }
 
     if (elements.deviceBadge) {
-      elements.deviceBadge.textContent =
-        formatLabel(gameState.device) + " · " + formatLabel(gameState.orientation);
+      elements.deviceBadge.textContent = deviceLabel;
+    }
+
+    if (elements.menuDeviceInfo) {
+      elements.menuDeviceInfo.textContent = deviceLabel;
     }
 
     updateInputBadge();
@@ -119,6 +149,37 @@
     updateInputBadge();
   }
 
+  function updateHud() {
+    if (elements.hudLevel) {
+      elements.hudLevel.textContent = String(gameState.level);
+    }
+    if (elements.hudScore) {
+      elements.hudScore.textContent = String(gameState.score);
+    }
+    if (elements.hudAttempts) {
+      elements.hudAttempts.textContent = String(gameState.attempts);
+    }
+  }
+
+  function updateSoundUI() {
+    const label = gameState.soundEnabled ? "Sound: On" : "Sound: Off";
+    const pressed = String(gameState.soundEnabled);
+
+    if (elements.hudSoundButton) {
+      elements.hudSoundButton.setAttribute("aria-pressed", pressed);
+      elements.hudSoundButton.setAttribute("title", label);
+      elements.hudSoundButton.setAttribute(
+        "aria-label",
+        gameState.soundEnabled ? "Mute sound" : "Enable sound"
+      );
+    }
+
+    if (elements.menuSoundButton) {
+      elements.menuSoundButton.setAttribute("aria-pressed", pressed);
+      elements.menuSoundButton.textContent = label;
+    }
+  }
+
   function setStatus(message) {
     if (elements.statusMessage) {
       elements.statusMessage.textContent = message;
@@ -132,11 +193,80 @@
       btn.setAttribute("aria-pressed", String(isSelected));
     });
 
+    elements.goalZones.forEach((zoneEl) => {
+      const isTargeted = zoneEl.dataset.goalZone === gameState.selectedZone;
+      zoneEl.classList.toggle("is-targeted", isTargeted);
+    });
+
     if (elements.selectionIndicator) {
       elements.selectionIndicator.textContent = gameState.selectedZone
         ? "Target: " + formatLabel(gameState.selectedZone)
         : "Target: None";
     }
+  }
+
+  function setKeeperPosition(position) {
+    if (!ZONES.includes(position)) {
+      return;
+    }
+    gameState.keeperPosition = position;
+    if (elements.goalkeeper) {
+      elements.goalkeeper.dataset.keeperPos = position;
+    }
+  }
+
+  function setScreen(screen) {
+    gameState.screen = screen === "game" ? "game" : "menu";
+    if (elements.app) {
+      elements.app.dataset.screen = gameState.screen;
+    }
+    if (elements.mainMenu) {
+      elements.mainMenu.setAttribute("aria-hidden", String(gameState.screen !== "menu"));
+    }
+  }
+
+  function startGame() {
+    closeHelp();
+    setScreen("game");
+    setGameplayActive(true);
+    setKeeperPosition("center");
+    setStatus("Pick a corner and take the penalty!");
+    if (elements.gameContainer) {
+      elements.gameContainer.focus({ preventScroll: true });
+    }
+    dispatchGameInput("start", { zone: gameState.selectedZone });
+  }
+
+  function showMenu() {
+    closeHelp();
+    setScreen("menu");
+    if (elements.playButton) {
+      elements.playButton.focus({ preventScroll: true });
+    }
+    dispatchGameInput("menu", { zone: gameState.selectedZone });
+  }
+
+  function openHelp() {
+    gameState.helpOpen = true;
+    if (elements.helpModal) {
+      elements.helpModal.hidden = false;
+    }
+    if (elements.closeHelpButton) {
+      elements.closeHelpButton.focus({ preventScroll: true });
+    }
+  }
+
+  function closeHelp() {
+    gameState.helpOpen = false;
+    if (elements.helpModal) {
+      elements.helpModal.hidden = true;
+    }
+  }
+
+  function toggleSound() {
+    gameState.soundEnabled = !gameState.soundEnabled;
+    updateSoundUI();
+    dispatchGameInput("sound", { soundEnabled: gameState.soundEnabled });
   }
 
   function dispatchGameInput(action, detail) {
@@ -145,6 +275,7 @@
         detail: Object.assign(
           {
             action,
+            screen: gameState.screen,
             zone: gameState.selectedZone,
             input: gameState.primaryInput,
             device: gameState.device,
@@ -178,12 +309,13 @@
       return;
     }
     gameState.attempts += 1;
+    updateHud();
     setStatus(
       "Shot aimed " +
         gameState.selectedZone +
         " (" +
         gameState.attempts +
-        " total). Waiting for gameplay rules."
+        " total). Ready for match rules."
     );
     dispatchGameInput("shoot", { zone: gameState.selectedZone });
   }
@@ -193,8 +325,9 @@
       setActiveInput(source);
     }
     gameState.selectedZone = null;
+    setKeeperPosition("center");
     updateSelectionUI();
-    setStatus("Ready for kickoff. Select a target zone.");
+    setStatus("Ready for kickoff. Pick a target zone.");
     dispatchGameInput("reset", { zone: null });
   }
 
@@ -232,12 +365,43 @@
     document.addEventListener(
       "wheel",
       (event) => {
-        if (gameState.gameplayActive) {
+        if (gameState.gameplayActive && !gameState.helpOpen) {
           event.preventDefault();
         }
       },
       { passive: false }
     );
+  }
+
+  function bindMenuAndHudControls() {
+    if (elements.playButton) {
+      elements.playButton.addEventListener("click", startGame);
+    }
+    if (elements.hudHomeButton) {
+      elements.hudHomeButton.addEventListener("click", showMenu);
+    }
+    if (elements.hudMenuButton) {
+      elements.hudMenuButton.addEventListener("click", showMenu);
+    }
+    if (elements.howToPlayButton) {
+      elements.howToPlayButton.addEventListener("click", openHelp);
+    }
+    if (elements.closeHelpButton) {
+      elements.closeHelpButton.addEventListener("click", closeHelp);
+    }
+    if (elements.helpModal) {
+      elements.helpModal.addEventListener("click", (event) => {
+        if (event.target === elements.helpModal) {
+          closeHelp();
+        }
+      });
+    }
+    if (elements.hudSoundButton) {
+      elements.hudSoundButton.addEventListener("click", toggleSound);
+    }
+    if (elements.menuSoundButton) {
+      elements.menuSoundButton.addEventListener("click", toggleSound);
+    }
   }
 
   function bindButtonControls() {
@@ -285,6 +449,9 @@
     }
 
     container.addEventListener("pointerdown", (event) => {
+      if (gameState.screen !== "game" || gameState.helpOpen) {
+        return;
+      }
       pointerTracker.activeId = event.pointerId;
       pointerTracker.startX = event.clientX;
       pointerTracker.startY = event.clientY;
@@ -334,12 +501,28 @@
         return;
       }
 
-      const isButtonSpace = targetTag === "BUTTON" && (event.key === " " || event.key === "Spacebar");
+      const isButtonSpace =
+        targetTag === "BUTTON" && (event.key === " " || event.key === "Spacebar");
       if (gameState.gameplayActive && BLOCKED_SCROLL_KEYS.has(event.key) && !isButtonSpace) {
         event.preventDefault();
       }
 
       const key = event.key.toLowerCase();
+
+      if (gameState.helpOpen) {
+        if (key === "escape") {
+          closeHelp();
+        }
+        return;
+      }
+
+      if (gameState.screen === "menu") {
+        if ((key === "enter" || key === " ") && targetTag !== "BUTTON") {
+          setActiveInput("keyboard");
+          startGame();
+        }
+        return;
+      }
 
       if (key === "arrowleft" || key === "a") {
         selectZone("left", "keyboard");
@@ -348,7 +531,6 @@
       } else if (key === "arrowright" || key === "d") {
         selectZone("right", "keyboard");
       } else if (key === " " || key === "enter") {
-        // Avoid double-triggering when a native button already has focus on Enter/Space
         if (targetTag === "BUTTON") {
           setActiveInput("keyboard");
           return;
@@ -372,25 +554,35 @@
   function initGame() {
     cacheElements();
     setGameplayActive(true);
+    setScreen("menu");
     updateViewportState();
+    updateHud();
+    updateSoundUI();
     updateSelectionUI();
 
     bindScrollPrevention();
+    bindMenuAndHudControls();
     bindButtonControls();
     bindPitchPointers();
     bindKeyboardControls();
     bindResizeListeners();
 
     gameState.initialized = true;
-    setStatus("Penalty Puzzle ready. Pick a target zone.");
   }
 
   window.PenaltyPuzzle = {
     state: gameState,
+    startGame,
+    showMenu,
+    openHelp,
+    closeHelp,
+    toggleSound,
     selectZone,
     triggerShoot,
     resetSelection,
+    setKeeperPosition,
     setGameplayActive,
+    updateHud,
     updateViewportState,
   };
 

@@ -6,7 +6,7 @@
     name="viewport"
     content="width=device-width, initial-scale=1.0, viewport-fit=cover"
   />
-  <meta name="theme-color" content="#0b1a14" />
+  <meta name="theme-color" content="#07131e" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -14,32 +14,312 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body class="gameplay-active">
-  <div id="app" class="app" data-device="desktop" data-orientation="landscape" data-input="mouse">
-    <header class="app-header">
-      <div class="header-title">
-        <h1>Penalty Puzzle</h1>
-        <p class="subtitle">Read the keeper. Pick your spot. Score the winner.</p>
+  <div
+    id="app"
+    class="app"
+    data-screen="menu"
+    data-device="desktop"
+    data-orientation="landscape"
+    data-input="mouse"
+  >
+    <!-- Live Stadium Background Layer -->
+    <div class="stadium-backdrop" aria-hidden="true">
+      <div class="stadium-sky"></div>
+      <div class="floodlight floodlight-left">
+        <div class="floodlight-head"></div>
+        <div class="floodlight-beam"></div>
       </div>
-      <div class="hud-badges" aria-live="polite">
-        <span id="device-badge" class="badge">Desktop · Landscape</span>
-        <span id="input-badge" class="badge badge-muted">Mouse / Keyboard</span>
+      <div class="floodlight floodlight-right">
+        <div class="floodlight-head"></div>
+        <div class="floodlight-beam"></div>
+      </div>
+      <div class="stadium-roof"></div>
+      <div class="stadium-stands">
+        <div class="stands-tier stands-upper"></div>
+        <div class="stands-tier stands-lower"></div>
+      </div>
+      <div class="perimeter-boards">
+        <span class="ad-segment ad-gold">PENALTY</span>
+        <span class="ad-segment ad-emerald">MATCH DAY</span>
+        <span class="ad-segment ad-blue">PUZZLE</span>
+        <span class="ad-segment ad-gold">GOAL!</span>
+        <span class="ad-segment ad-emerald">PRECISION</span>
+        <span class="ad-segment ad-blue">STRIKE</span>
+      </div>
+      <div class="backdrop-turf"></div>
+    </div>
+
+    <!-- Responsive HUD (Visible on Game Screen) -->
+    <header class="game-hud" aria-label="Game status and navigation">
+      <button
+        type="button"
+        id="hud-home-btn"
+        class="hud-logo-btn"
+        data-action="menu"
+        aria-label="Return to main menu"
+        title="Main Menu"
+      >
+        <svg class="mini-logo-icon" viewBox="0 0 40 40" aria-hidden="true">
+          <defs>
+            <linearGradient id="miniCrestGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffd75e" />
+              <stop offset="100%" stop-color="#d89116" />
+            </linearGradient>
+          </defs>
+          <path d="M20 3L35 9v10c0 9.5-6.2 15.6-15 18.5C11.2 34.6 5 28.5 5 19V9L20 3z" fill="#0d291d" stroke="url(#miniCrestGrad)" stroke-width="2.5" />
+          <circle cx="20" cy="19" r="7.5" fill="#f7f9f8" stroke="#0d291d" stroke-width="1.2" />
+          <polygon points="20,14.5 23.2,16.8 22,20.5 18,20.5 16.8,16.8" fill="#13221c" />
+        </svg>
+        <span class="hud-logo-text">Penalty Puzzle</span>
+      </button>
+
+      <div class="hud-stats" role="status" aria-live="polite">
+        <div class="hud-stat">
+          <span class="hud-label">Level</span>
+          <span id="hud-level" class="hud-value">1</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-value hud-value-gold">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Shots</span>
+          <span id="hud-attempts" class="hud-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <div class="hud-badges" aria-live="polite">
+          <span id="device-badge" class="badge">Desktop · Landscape</span>
+          <span id="input-badge" class="badge badge-muted">Mouse / Keyboard</span>
+        </div>
+        <button
+          type="button"
+          id="hud-sound-btn"
+          class="hud-icon-btn"
+          data-action="sound"
+          aria-pressed="true"
+          aria-label="Toggle sound"
+          title="Sound On"
+        >
+          <svg class="icon-svg sound-on-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zm2.5 0c0-3.25-1.9-6.06-4.65-7.38l-.85 1.82A6.2 6.2 0 0 1 17 12c0 2.4-1.36 4.48-3.5 5.56l.85 1.82A8.19 8.19 0 0 0 19 12z" fill="currentColor" />
+          </svg>
+          <svg class="icon-svg sound-off-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4zm12.41 3 2.8-2.79-1.42-1.42L15 10.59l-2.79-2.8-1.42 1.42L13.59 12l-2.8 2.79 1.42 1.42L15 13.41l2.79 2.8 1.42-1.42L16.41 12z" fill="currentColor" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="hud-menu-btn"
+          class="hud-icon-btn"
+          data-action="menu"
+          aria-label="Open main menu"
+          title="Menu"
+        >
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6h16v2.2H4V6zm0 4.9h16v2.2H4v-2.2zm0 4.9h16V18H4v-2.2z" fill="currentColor" />
+          </svg>
+        </button>
       </div>
     </header>
 
+    <!-- Main Gameplay Layout -->
     <div class="play-layout">
       <main
         id="game-container"
         class="game-container"
         tabindex="0"
         role="region"
-        aria-label="Penalty Puzzle game area"
+        aria-label="Penalty Puzzle football pitch"
       >
-        <div class="pitch-placeholder">
-          <p id="status-message" aria-live="polite">Ready for kickoff. Select a target zone.</p>
-          <p id="selection-indicator" class="selection-indicator">Target: None</p>
+        <!-- Perspective Football Pitch -->
+        <div class="pitch-scene">
+          <div class="pitch-turf">
+            <svg class="pitch-markings" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true">
+              <!-- Touchline / Goal line -->
+              <line x1="0" y1="62" x2="1000" y2="62" stroke="rgba(255,255,255,0.88)" stroke-width="4" />
+              <!-- 18-yard Penalty Box -->
+              <polygon
+                points="175,62 825,62 935,345 65,345"
+                fill="none"
+                stroke="rgba(255,255,255,0.82)"
+                stroke-width="4"
+              />
+              <!-- 6-yard Goal Area -->
+              <polygon
+                points="315,62 685,62 725,165 275,165"
+                fill="none"
+                stroke="rgba(255,255,255,0.78)"
+                stroke-width="3.5"
+              />
+              <!-- Penalty Arc (D) -->
+              <path
+                d="M 380 345 Q 500 415 620 345"
+                fill="none"
+                stroke="rgba(255,255,255,0.82)"
+                stroke-width="4"
+              />
+              <!-- Corner Arc accents -->
+              <path d="M 0 88 Q 34 86 38 62" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="3" />
+              <path d="M 1000 88 Q 966 86 962 62" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="3" />
+              <!-- Penalty Spot -->
+              <ellipse cx="500" cy="296" rx="13" ry="6" fill="rgba(255,255,255,0.95)" />
+            </svg>
+          </div>
+
+          <!-- Goalpost, Net & Interactive Zones -->
+          <div class="goal-stage">
+            <svg class="goalpost-svg" viewBox="0 0 640 250" aria-hidden="true">
+              <defs>
+                <pattern id="netPattern" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <line x1="0" y1="0" x2="0" y2="16" stroke="rgba(244,249,246,0.42)" stroke-width="1.3" />
+                  <line x1="0" y1="0" x2="16" y2="0" stroke="rgba(244,249,246,0.42)" stroke-width="1.3" />
+                </pattern>
+                <linearGradient id="postMetallic" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#dfe6e9" />
+                  <stop offset="45%" stop-color="#ffffff" />
+                  <stop offset="100%" stop-color="#b2bec3" />
+                </linearGradient>
+                <linearGradient id="barMetallic" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="55%" stop-color="#edf2f4" />
+                  <stop offset="100%" stop-color="#a8b5bc" />
+                </linearGradient>
+                <linearGradient id="netDepthShade" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(5,16,24,0.62)" />
+                  <stop offset="100%" stop-color="rgba(5,16,24,0.18)" />
+                </linearGradient>
+              </defs>
+
+              <!-- Turf shadow cast by goalpost -->
+              <polygon points="34,234 606,234 624,248 16,248" fill="rgba(4,16,10,0.4)" />
+
+              <!-- Back & side net interior -->
+              <polygon points="74,56 566,56 566,214 74,214" fill="url(#netDepthShade)" />
+              <polygon points="74,56 566,56 566,214 74,214" fill="url(#netPattern)" />
+              <polygon points="36,24 74,56 74,214 36,236" fill="url(#netPattern)" opacity="0.88" />
+              <polygon points="604,24 566,56 566,214 604,236" fill="url(#netPattern)" opacity="0.88" />
+              <polygon points="36,24 604,24 566,56 74,56" fill="url(#netPattern)" opacity="0.72" />
+
+              <!-- Back frame stanchions -->
+              <path d="M74 214V56h492v158M36 236l38-22M604 236l-38-22M36 24l38 32M604 24l-38 32" stroke="rgba(220,230,234,0.7)" stroke-width="4" fill="none" stroke-linejoin="round" />
+
+              <!-- Front Upright Posts & Crossbar -->
+              <rect x="28" y="18" width="14" height="220" rx="5" fill="url(#postMetallic)" />
+              <rect x="598" y="18" width="14" height="220" rx="5" fill="url(#postMetallic)" />
+              <rect x="26" y="16" width="588" height="15" rx="6" fill="url(#barMetallic)" />
+            </svg>
+
+            <!-- Interactive Target Zones inside the Goal -->
+            <div class="goal-zones" aria-hidden="true">
+              <div class="goal-zone" data-goal-zone="left">
+                <span class="zone-reticle"></span>
+                <span class="zone-tag">L</span>
+              </div>
+              <div class="goal-zone" data-goal-zone="center">
+                <span class="zone-reticle"></span>
+                <span class="zone-tag">C</span>
+              </div>
+              <div class="goal-zone" data-goal-zone="right">
+                <span class="zone-reticle"></span>
+                <span class="zone-tag">R</span>
+              </div>
+            </div>
+
+            <!-- Goalkeeper Figure -->
+            <div id="goalkeeper" class="goalkeeper" data-keeper-pos="center" aria-hidden="true">
+              <div class="keeper-shadow"></div>
+              <svg class="keeper-svg" viewBox="0 0 140 165">
+                <defs>
+                  <linearGradient id="jerseyGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#22d3ee" />
+                    <stop offset="100%" stop-color="#0284c7" />
+                  </linearGradient>
+                  <linearGradient id="shortsGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1e293b" />
+                    <stop offset="100%" stop-color="#0f172a" />
+                  </linearGradient>
+                  <linearGradient id="gloveGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#fde047" />
+                    <stop offset="100%" stop-color="#f59e0b" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Legs & Socks -->
+                <rect x="49" y="109" width="14" height="36" rx="6" fill="#0f172a" />
+                <rect x="77" y="109" width="14" height="36" rx="6" fill="#0f172a" />
+                <rect x="49" y="124" width="14" height="20" rx="3" fill="#0ea5e9" />
+                <rect x="77" y="124" width="14" height="20" rx="3" fill="#0ea5e9" />
+                <!-- Cleats -->
+                <path d="M44 146c0-4 5-6 12-6h8v9c0 3-2 4-5 4H46c-2 0-2-3-2-7z" fill="#f8fafc" stroke="#0f172a" stroke-width="2" />
+                <path d="M96 146c0-4-5-6-12-6h-8v9c0 3 2 4 5 4h13c2 0 2-3 2-7z" fill="#f8fafc" stroke="#0f172a" stroke-width="2" />
+
+                <!-- Shorts -->
+                <path d="M47 91h46l5 25H74l-4-11-4 11H42l5-25z" fill="url(#shortsGrad)" stroke="#090f18" stroke-width="2" stroke-linejoin="round" />
+
+                <!-- Outstretched Arms -->
+                <path d="M46 57L22 44" stroke="#0284c7" stroke-width="14" stroke-linecap="round" />
+                <path d="M94 57L118 44" stroke="#0284c7" stroke-width="14" stroke-linecap="round" />
+                <path d="M46 57L22 44" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" opacity="0.55" />
+                <path d="M94 57L118 44" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" opacity="0.55" />
+
+                <!-- Goalkeeper Gloves -->
+                <g>
+                  <rect x="8" y="30" width="20" height="22" rx="8" transform="rotate(-18 18 41)" fill="url(#gloveGrad)" stroke="#0f172a" stroke-width="2" />
+                  <rect x="112" y="30" width="20" height="22" rx="8" transform="rotate(18 122 41)" fill="url(#gloveGrad)" stroke="#0f172a" stroke-width="2" />
+                </g>
+
+                <!-- Torso / Jersey -->
+                <path d="M46 49c0-5 5-8 10-8h28c5 0 10 3 10 8l3 44H43l3-44z" fill="url(#jerseyGrad)" stroke="#082f49" stroke-width="2.2" stroke-linejoin="round" />
+                <!-- Jersey stripe & number 1 -->
+                <path d="M55 42h30v51H55z" fill="rgba(255,255,255,0.12)" />
+                <text x="70" y="76" text-anchor="middle" font-size="22" font-weight="800" fill="#f8fafc" font-family="system-ui, sans-serif">1</text>
+
+                <!-- Neck & Head -->
+                <rect x="63" y="32" width="14" height="12" rx="4" fill="#f1c27d" />
+                <circle cx="70" cy="24" r="14" fill="#f1c27d" stroke="#1e293b" stroke-width="2" />
+                <!-- Hair -->
+                <path d="M56 22c0-9 6-14 14-14s14 5 14 14c-3-4-8-6-14-6s-11 2-14 6z" fill="#1e293b" />
+                <!-- Eyes & determined brow -->
+                <circle cx="65" cy="24" r="1.8" fill="#0f172a" />
+                <circle cx="75" cy="24" r="1.8" fill="#0f172a" />
+                <path d="M62 20.5l4.5 1.2M78 20.5l-4.5 1.2" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M66 30h8" stroke="#7c4a2d" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Football on the Penalty Spot -->
+          <div class="ball-anchor" aria-hidden="true">
+            <div class="ball-shadow"></div>
+            <svg class="soccer-ball" viewBox="0 0 64 64">
+              <defs>
+                <radialGradient id="ballGrad" cx="35%" cy="30%" r="68%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="68%" stop-color="#e2e8f0" />
+                  <stop offset="100%" stop-color="#94a3b8" />
+                </radialGradient>
+              </defs>
+              <circle cx="32" cy="32" r="29" fill="url(#ballGrad)" stroke="#1e293b" stroke-width="2.2" />
+              <polygon points="32,19 42,27 38,39 26,39 22,27" fill="#111827" />
+              <path d="M32 19V5M42 27l14-4M38 39l10 13M26 39L16 52M22 27L8 23" stroke="#1e293b" stroke-width="2.2" />
+              <polygon points="24,4 40,4 32,11" fill="#111827" opacity="0.85" />
+              <polygon points="56,16 61,28 53,27" fill="#111827" opacity="0.85" />
+              <polygon points="8,16 3,28 11,27" fill="#111827" opacity="0.85" />
+              <ellipse cx="23" cy="18" rx="7" ry="4" fill="rgba(255,255,255,0.55)" transform="rotate(-24 23 18)" />
+            </svg>
+          </div>
+
+          <!-- Compact Pitch Status Toast -->
+          <div class="pitch-status-bar">
+            <span id="status-message" aria-live="polite">Ready for kickoff. Pick a target zone.</span>
+            <span id="selection-indicator" class="selection-pill">Target: None</span>
+          </div>
         </div>
       </main>
 
+      <!-- Responsive Control Buttons -->
       <section class="controls-panel" aria-label="Shot controls">
         <div class="zone-controls" role="group" aria-label="Target zones">
           <button
@@ -98,9 +378,137 @@
     </div>
 
     <footer class="app-footer">
-      <span class="footer-desktop-hint">Mouse or Arrow/WASD keys to aim · Space/Enter to shoot · Esc to reset</span>
-      <span class="footer-touch-hint">Tap or swipe the pitch, or use the buttons below</span>
+      <span class="footer-desktop-hint">Click goal or press A/W/D · Arrows to aim · Space/Enter to shoot · Esc to reset</span>
+      <span class="footer-touch-hint">Tap or swipe the goal, or use the buttons below</span>
     </footer>
+
+    <!-- Main Menu Overlay -->
+    <section
+      id="main-menu"
+      class="menu-overlay"
+      aria-label="Main Menu"
+    >
+      <div class="menu-card">
+        <div class="game-logo" role="img" aria-label="Penalty Puzzle logo">
+          <svg class="logo-svg" viewBox="0 0 360 132">
+            <defs>
+              <linearGradient id="logoGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fff09a" />
+                <stop offset="50%" stop-color="#f5c542" />
+                <stop offset="100%" stop-color="#cf860e" />
+              </linearGradient>
+              <linearGradient id="shieldBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#175234" />
+                <stop offset="100%" stop-color="#092117" />
+              </linearGradient>
+              <filter id="logoGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.55" />
+              </filter>
+            </defs>
+
+            <!-- Emblem Crest -->
+            <g filter="url(#logoGlow)">
+              <path
+                d="M180 6L218 19v24c0 19-14 33-38 41-24-8-38-22-38-41V19L180 6z"
+                fill="url(#shieldBg)"
+                stroke="url(#logoGold)"
+                stroke-width="4"
+              />
+              <!-- Goalpost mini-frame inside crest -->
+              <path d="M158 55V30h44v25" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2.5" stroke-linejoin="round" />
+              <!-- Motion streak -->
+              <path d="M150 58 Q166 52 176 42" fill="none" stroke="#f5c542" stroke-width="3" stroke-linecap="round" opacity="0.85" />
+              <!-- Soccer ball -->
+              <circle cx="180" cy="40" r="14" fill="#f8fafc" stroke="#0d2117" stroke-width="2" />
+              <polygon points="180,32.5 186,37 183.7,44 176.3,44 174,37" fill="#111827" />
+            </g>
+
+            <!-- Wordmark -->
+            <text
+              x="180"
+              y="108"
+              text-anchor="middle"
+              font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+              font-size="38"
+              font-weight="900"
+              letter-spacing="2.5"
+              fill="url(#logoGold)"
+              filter="url(#logoGlow)"
+            >PENALTY PUZZLE</text>
+            <line x1="88" y1="120" x2="272" y2="120" stroke="url(#logoGold)" stroke-width="2.5" stroke-linecap="round" opacity="0.8" />
+          </svg>
+        </div>
+
+        <p class="menu-tagline">Read the keeper. Pick your corner. Beat the shootout.</p>
+
+        <div class="menu-actions">
+          <button
+            type="button"
+            id="play-btn"
+            class="menu-btn menu-btn-primary"
+            data-action="play"
+          >
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 4.5v15l12.5-7.5L7 4.5z" fill="currentColor" />
+            </svg>
+            <span>Play Match</span>
+          </button>
+
+          <div class="menu-secondary-row">
+            <button
+              type="button"
+              id="how-to-play-btn"
+              class="menu-btn menu-btn-secondary"
+              data-action="help"
+            >
+              How to Play
+            </button>
+            <button
+              type="button"
+              id="menu-sound-btn"
+              class="menu-btn menu-btn-secondary"
+              data-action="sound"
+              aria-pressed="true"
+            >
+              Sound: On
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-footer-meta">
+          <span id="menu-device-info" class="menu-meta-pill">Desktop · Landscape</span>
+          <span class="menu-meta-pill">Touch · Mouse · Keyboard</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- How To Play Modal -->
+    <div
+      id="help-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="help-modal-title"
+      hidden
+    >
+      <div class="modal-card">
+        <h2 id="help-modal-title">How to Play</h2>
+        <ul class="help-list">
+          <li><strong>Aim:</strong> Tap or click a goal zone (Left, Center, Right), swipe across the pitch, or press <code>A</code>/<code>←</code>, <code>W</code>/<code>↑</code>, <code>D</code>/<code>→</code>.</li>
+          <li><strong>Shoot:</strong> Press the golden <strong>Shoot</strong> button or hit <code>Space</code> / <code>Enter</code>.</li>
+          <li><strong>Reset:</strong> Press <strong>Reset</strong> or <code>Esc</code> to clear your selected target.</li>
+          <li><strong>Tip:</strong> Gameplay locks scrolling so you can aim smoothly on both phones and desktops.</li>
+        </ul>
+        <button
+          type="button"
+          id="close-help-btn"
+          class="menu-btn menu-btn-primary modal-close-btn"
+          data-action="close-help"
+        >
+          Got It
+        </button>
+      </div>
+    </div>
   </div>
 
   <script src="js/main.js"></script>

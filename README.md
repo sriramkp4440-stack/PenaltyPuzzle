@@ -18,6 +18,14 @@ PenaltyPuzzle/
 └── README.md           # Project documentation
 ```
 
+## Game UI Design
+
+- **Stadium backdrop:** Night sky, glowing floodlights with light beams, tiered grandstands with crowd texture, and LED perimeter boards.
+- **Football field:** Perspective mowed grass pitch with crisp SVG markings (goal line, 18-yard box, 6-yard area, penalty arc, and penalty spot) plus a soccer ball ready for kickoff.
+- **Goalpost & goalkeeper:** 3D-depth SVG goal frame with diamond net mesh, interactive target reticles (`Left`, `Center`, `Right`), and an animated goalkeeper ready stance.
+- **Main menu & logo:** Custom SVG shield/ball crest logo, glowing gold **Play Match** CTA, **How to Play** modal, and synced **Sound** toggle.
+- **Responsive HUD:** Compact top bar with home/logo button, Level/Score/Shots stats, device/input badges, sound toggle, and menu button.
+
 ## Responsive Multi-Device Support
 
 - **Target devices:** Windows desktop, Windows laptop, Android smartphones, and Android tablets.
