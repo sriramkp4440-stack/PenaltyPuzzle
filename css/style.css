@@ -388,6 +388,26 @@ body.gameplay-active {
   color: #38bdf8;
 }
 
+.hud-value-coral {
+  color: #fb7185;
+}
+
+.hud-value.is-popping {
+  animation: hud-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes hud-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.32);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 .hud-value-sm {
   font-size: clamp(0.74rem, 1.3vw, 0.88rem);
   letter-spacing: 0.02em;
@@ -681,6 +701,137 @@ body.gameplay-active {
   }
 }
 
+/* Level Progress Strip & Shot Result Pips */
+.level-strip {
+  position: absolute;
+  left: 50%;
+  top: 0.52rem;
+  transform: translateX(-50%);
+  max-width: calc(100% - 1rem);
+  padding: 0.26rem 0.68rem;
+  border-radius: 999px;
+  background: rgba(6, 18, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  z-index: 6;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.level-objective {
+  font-size: clamp(0.66rem, 1.3vw, 0.8rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--gold-light);
+}
+
+.shot-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.shot-pip {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1.5px solid rgba(255, 255, 255, 0.38);
+  transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+.shot-pip.pip-goal {
+  background: #4ade80;
+  border-color: #bbf7d0;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.65);
+}
+
+.shot-pip.pip-save {
+  background: #38bdf8;
+  border-color: #bae6fd;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+}
+
+.shot-pip.pip-miss {
+  background: #fb7185;
+  border-color: #fecdd3;
+  box-shadow: 0 0 8px rgba(251, 113, 133, 0.55);
+}
+
+.streak-badge {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ea580c, #f59e0b);
+  color: #fff7ed;
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.streak-badge[hidden] {
+  display: none;
+}
+
+/* Floating Score Popup */
+.score-popup {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, 0) scale(0.8);
+  font-size: clamp(1.35rem, 3.2vw, 2.1rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fde047;
+  text-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.72),
+    0 0 18px rgba(250, 204, 21, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9;
+  white-space: nowrap;
+}
+
+.score-popup[data-tone="goal"] {
+  color: #86efac;
+  text-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.72),
+    0 0 18px rgba(74, 222, 128, 0.65);
+}
+
+.score-popup[data-tone="save"] {
+  color: #7dd3fc;
+}
+
+.score-popup[data-tone="miss"] {
+  color: #fda4af;
+}
+
+.score-popup.is-floating {
+  animation: score-float 1.05s cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+}
+
+@keyframes score-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.7);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -12px) scale(1.12);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -44px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -62px) scale(0.92);
+  }
+}
+
 /* Goal / Save Outcome Banner */
 .outcome-banner {
   position: absolute;
@@ -738,6 +889,18 @@ body.gameplay-active {
 .outcome-banner[data-outcome="save"] .outcome-title {
   color: #7dd3fc;
   text-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+}
+
+.outcome-banner[data-outcome="miss"] {
+  border-color: #fb7185;
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.55),
+    0 0 28px rgba(251, 113, 133, 0.45);
+}
+
+.outcome-banner[data-outcome="miss"] .outcome-title {
+  color: #fda4af;
+  text-shadow: 0 0 14px rgba(251, 113, 133, 0.55);
 }
 
 .outcome-subtitle {
@@ -1396,8 +1559,74 @@ body.gameplay-active {
 }
 
 .modal-card-compact {
-  max-width: 410px;
+  max-width: 420px;
   text-align: center;
+}
+
+.level-result-badge {
+  align-self: center;
+  padding: 0.24rem 0.78rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  background: rgba(74, 222, 128, 0.18);
+  border: 1px solid #4ade80;
+  color: #86efac;
+}
+
+#level-modal[data-mode="fail"] .level-result-badge {
+  background: rgba(251, 113, 133, 0.18);
+  border-color: #fb7185;
+  color: #fecdd3;
+}
+
+#level-modal[data-mode="fail"] h2 {
+  color: #fda4af;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.summary-stat {
+  padding: 0.5rem 0.35rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.summary-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.summary-value {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+.summary-green {
+  color: #86efac;
+}
+
+.summary-coral {
+  color: #fda4af;
+}
+
+.summary-gold {
+  color: var(--gold-light);
 }
 
 .modal-card h2 {
@@ -1906,7 +2135,9 @@ body.gameplay-active {
   .goalkeeper[data-keeper-state="celebrate"] .keeper-svg,
   .goal-impact-ring.is-active,
   .goal-stage.net-ripple,
-  .control-btn.is-charging {
+  .control-btn.is-charging,
+  .hud-value.is-popping,
+  .score-popup.is-floating {
     animation: none;
   }
 

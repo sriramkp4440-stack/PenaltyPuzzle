@@ -88,8 +88,8 @@
           <span id="hud-goals" class="hud-value hud-value-green">0</span>
         </div>
         <div class="hud-stat">
-          <span class="hud-label">Saves</span>
-          <span id="hud-saves" class="hud-value hud-value-cyan">0</span>
+          <span class="hud-label">Failed</span>
+          <span id="hud-failed" class="hud-value hud-value-coral">0</span>
         </div>
         <div class="hud-stat hud-stat-shots">
           <span class="hud-label">Shots</span>
@@ -160,6 +160,16 @@
       >
         <!-- Perspective Football Pitch -->
         <div class="pitch-scene">
+          <!-- Level Objective & Shot Result Pips -->
+          <div class="level-strip" aria-live="polite">
+            <span id="level-objective" class="level-objective">LVL 1 · Goal 0/3</span>
+            <div id="shot-pips" class="shot-pips" aria-label="Shot results"></div>
+            <span id="streak-badge" class="streak-badge" hidden>Streak x2</span>
+          </div>
+
+          <!-- Floating Score Popup -->
+          <div id="score-popup" class="score-popup" aria-hidden="true">+100</div>
+
           <div class="pitch-turf">
             <svg class="pitch-markings" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true">
               <!-- Touchline / Goal line -->
@@ -579,6 +589,7 @@
 
         <div class="menu-footer-meta">
           <span id="menu-device-info" class="menu-meta-pill">Desktop · Landscape</span>
+          <span id="menu-highscore-info" class="menu-meta-pill">Best: 0</span>
           <span id="menu-difficulty-info" class="menu-meta-pill">Mode: Normal</span>
         </div>
       </div>
@@ -721,6 +732,76 @@
       </div>
     </div>
 
+    <!-- Level Complete / Failed Modal -->
+    <div
+      id="level-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="level-modal-title"
+      data-mode="complete"
+      hidden
+    >
+      <div class="modal-card modal-card-compact">
+        <span id="level-modal-badge" class="level-result-badge">Level Clear</span>
+        <h2 id="level-modal-title">Level 1 Complete!</h2>
+        <p id="level-modal-subtitle" class="modal-message">Warm-Up cleared with clinical finishing.</p>
+
+        <div class="summary-grid">
+          <div class="summary-stat">
+            <span class="summary-label">Goals</span>
+            <span id="summary-goals" class="summary-value summary-green">3/3</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Failed</span>
+            <span id="summary-failed" class="summary-value summary-coral">1</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Accuracy</span>
+            <span id="summary-accuracy" class="summary-value">75%</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Bonus</span>
+            <span id="summary-bonus" class="summary-value summary-gold">+250</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Score</span>
+            <span id="summary-score" class="summary-value summary-gold">650</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Best</span>
+            <span id="summary-best" class="summary-value">650</span>
+          </div>
+        </div>
+
+        <div class="modal-actions modal-actions-stack">
+          <button
+            type="button"
+            id="level-primary-btn"
+            class="menu-btn menu-btn-primary modal-btn"
+          >
+            Next Level
+          </button>
+          <div class="menu-secondary-row">
+            <button
+              type="button"
+              id="level-secondary-btn"
+              class="menu-btn menu-btn-secondary modal-btn"
+            >
+              Replay Level
+            </button>
+            <button
+              type="button"
+              id="level-menu-btn"
+              class="menu-btn menu-btn-secondary modal-btn"
+            >
+              Main Menu
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Exit / Return Modal -->
     <div
       id="exit-modal"
@@ -768,6 +849,7 @@
   <script src="js/audio.js"></script>
   <script src="js/football.js"></script>
   <script src="js/goalkeeper.js"></script>
+  <script src="js/scoring.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

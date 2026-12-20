@@ -113,6 +113,24 @@
     playTone({ type: "sine", freq: 250, endFreq: 160, duration: 0.2, gain: 0.1, delay: 0.15 });
   }
 
+  function playPost() {
+    // Metallic crossbar/post clang
+    playTone({ type: "triangle", freq: 640, endFreq: 480, duration: 0.22, gain: 0.2 });
+    playTone({ type: "square", freq: 920, endFreq: 680, duration: 0.12, gain: 0.1, delay: 0.01 });
+  }
+
+  function playLevelComplete() {
+    playTone({ type: "triangle", freq: 523.25, duration: 0.16, gain: 0.18, delay: 0 });
+    playTone({ type: "triangle", freq: 659.25, duration: 0.16, gain: 0.18, delay: 0.1 });
+    playTone({ type: "triangle", freq: 783.99, duration: 0.18, gain: 0.2, delay: 0.2 });
+    playTone({ type: "triangle", freq: 1046.5, duration: 0.42, gain: 0.22, delay: 0.3 });
+  }
+
+  function playLevelFail() {
+    playTone({ type: "sawtooth", freq: 280, endFreq: 210, duration: 0.22, gain: 0.12, delay: 0 });
+    playTone({ type: "sawtooth", freq: 210, endFreq: 140, duration: 0.36, gain: 0.13, delay: 0.18 });
+  }
+
   function playReset() {
     playTone({ type: "sine", freq: 420, endFreq: 260, duration: 0.1, gain: 0.12 });
   }
@@ -144,6 +162,9 @@
     playNet,
     playGoal,
     playSave,
+    playPost,
+    playLevelComplete,
+    playLevelFail,
     playReset,
     playTest,
   };

@@ -13,6 +13,7 @@ PenaltyPuzzle/
 │   ├── audio.js        # Web Audio sound effects & volume control
 │   ├── football.js     # Ball positioning, aiming, shot power, and flight physics
 │   ├── goalkeeper.js   # Goalkeeper AI, speed profiles, dive animations, and collision
+│   ├── scoring.js      # Goal/frame detection, score/streak tracking, and levels
 │   └── main.js         # Core UI, menu navigation, settings, and input controller
 ├── assets/
 │   ├── images/         # Sprites, backgrounds, and UI graphics
@@ -20,6 +21,13 @@ PenaltyPuzzle/
 ├── .gitignore          # Ignored local/editor files
 └── README.md           # Project documentation
 ```
+
+## Scoring & Level System
+
+- **Goal & failed-shot detection:** Distinguishes clean goals, goalkeeper saves, and crossbar/post grazes (failed shots), triggering dedicated audio cues (`playGoal`, `playSave`, `playPost`).
+- **Score & streak tracking:** Awards `+100` base per goal plus bonuses for corner placement (`+25`), top corner (`+50`), power strikes (`+25`), and consecutive goal streaks (`+25` per streak step up to `+100`). Persists all-time **Best Score** in `localStorage`.
+- **Visual score updates:** Animated HUD pop animations, floating `+points` / `SAVED` / `CROSSBAR!` popup, live goal/failed/shots strip with shot-result pips, and streak badge.
+- **Level completion:** Progressive levels (*Warm-Up*, *Qualifier*, *Quarter-Final*, *Semi-Final*, *Cup Final*, and endless *Legend Rounds*) with goal targets, shot limits, early fail detection, completion bonuses, and a full summary modal (**Next Level**, **Replay Level**, **Retry Level**, **Restart Match**, **Main Menu**).
 
 ## Goalkeeper Mechanics
 
