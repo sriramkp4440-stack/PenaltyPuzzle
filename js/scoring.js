@@ -563,11 +563,6 @@
       return startLevel(state.level + 1);
     }
 
-    function replayLevel() {
-      state.streak = 0;
-      return startLevel(state.level);
-    }
-
     function resetMatch() {
       state.level = 1;
       state.highestCompletedLevel = 0;
@@ -604,7 +599,6 @@
       getOverallAccuracy,
       startLevel,
       nextLevel,
-      replayLevel,
       resetMatch,
     };
   }

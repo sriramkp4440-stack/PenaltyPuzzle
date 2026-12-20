@@ -238,7 +238,6 @@
     elements.summaryScore = document.getElementById("summary-score");
     elements.summaryBest = document.getElementById("summary-best");
     elements.levelPrimaryButton = document.getElementById("level-primary-btn");
-    elements.levelSecondaryButton = document.getElementById("level-secondary-btn");
     elements.levelMenuButton = document.getElementById("level-menu-btn");
     elements.campaignStageLabel = document.getElementById("campaign-stage-label");
     elements.campaignDots = document.getElementById("campaign-dots");
@@ -1149,10 +1148,6 @@
     if (elements.levelPrimaryButton) {
       elements.levelPrimaryButton.textContent = isComplete ? "Next Level" : "Restart from Level 1";
     }
-    if (elements.levelSecondaryButton) {
-      elements.levelSecondaryButton.hidden = !isComplete;
-      elements.levelSecondaryButton.textContent = "Replay Level";
-    }
 
     openModal("level", elements.gameContainer, elements.levelPrimaryButton);
   }
@@ -1173,14 +1168,6 @@
       // Complete -> Next Level | Failed (all 3 chances used) -> Restart from Level 1
       if (mode === "complete") {
         cfg = scoring.nextLevel();
-      } else {
-        cfg = scoring.resetMatch();
-        resetPauseLimit();
-      }
-    } else if (actionType === "secondary") {
-      playSfx("playClick");
-      if (mode === "complete") {
-        cfg = scoring.replayLevel();
       } else {
         cfg = scoring.resetMatch();
         resetPauseLimit();
@@ -2076,11 +2063,6 @@
     if (elements.levelPrimaryButton) {
       elements.levelPrimaryButton.addEventListener("click", () => {
         advanceFromLevelModal("primary");
-      });
-    }
-    if (elements.levelSecondaryButton) {
-      elements.levelSecondaryButton.addEventListener("click", () => {
-        advanceFromLevelModal("secondary");
       });
     }
     if (elements.levelMenuButton) {
