@@ -9,6 +9,7 @@
   const HIGH_SCORE_KEY = "penalty_puzzle_highscore_v1";
   const MAX_CHANCES = 3;
   const TOTAL_LEVELS = 10;
+  const LEVEL_DURATION_SECONDS = 180; // 3 minutes per level
 
   const LEVEL_CONFIGS = [
     {
@@ -18,7 +19,7 @@
       difficultyTier: "very-easy",
       targetGoals: 2,
       maxChances: MAX_CHANCES,
-      bonusTime: 32,
+      bonusTime: LEVEL_DURATION_SECONDS,
       clearBonus: 150,
       keeperSpeedMult: 0.72,
       keeperReadBoost: -0.14,
@@ -35,7 +36,7 @@
       difficultyTier: "easy",
       targetGoals: 3,
       maxChances: MAX_CHANCES,
-      bonusTime: 30,
+      bonusTime: LEVEL_DURATION_SECONDS,
       clearBonus: 200,
       keeperSpeedMult: 0.84,
       keeperReadBoost: -0.08,
@@ -52,7 +53,7 @@
       difficultyTier: "easy",
       targetGoals: 3,
       maxChances: MAX_CHANCES,
-      bonusTime: 28,
+      bonusTime: LEVEL_DURATION_SECONDS,
       clearBonus: 250,
       keeperSpeedMult: 0.92,
       keeperReadBoost: -0.03,
@@ -69,7 +70,7 @@
       difficultyTier: "medium",
       targetGoals: 3,
       maxChances: MAX_CHANCES,
-      bonusTime: 27,
+      bonusTime: LEVEL_DURATION_SECONDS,
       clearBonus: 300,
       keeperSpeedMult: 1.04,
       keeperReadBoost: 0.04,
@@ -86,7 +87,7 @@
       difficultyTier: "medium",
       targetGoals: 4,
       maxChances: MAX_CHANCES,
-      bonusTime: 28,
+      bonusTime: LEVEL_DURATION_SECONDS,
       clearBonus: 350,
       keeperSpeedMult: 1.12,
       keeperReadBoost: 0.08,
@@ -103,7 +104,7 @@
       difficultyTier: "medium-hard",
       targetGoals: 4,
       maxChances: MAX_CHANCES,
-      bonusTime: 26,
+      bonusTime: LEVEL_DURATION_SECONDS,
       clearBonus: 400,
       keeperSpeedMult: 1.22,
       keeperReadBoost: 0.13,
@@ -120,7 +121,7 @@
       difficultyTier: "hard",
       targetGoals: 4,
       maxChances: MAX_CHANCES,
-      bonusTime: 24,
+      bonusTime: LEVEL_DURATION_SECONDS,
       clearBonus: 450,
       keeperSpeedMult: 1.32,
       keeperReadBoost: 0.18,
@@ -137,7 +138,7 @@
       difficultyTier: "very-hard",
       targetGoals: 5,
       maxChances: MAX_CHANCES,
-      bonusTime: 26,
+      bonusTime: LEVEL_DURATION_SECONDS,
       clearBonus: 500,
       keeperSpeedMult: 1.44,
       keeperReadBoost: 0.22,
@@ -154,7 +155,7 @@
       difficultyTier: "expert",
       targetGoals: 5,
       maxChances: MAX_CHANCES,
-      bonusTime: 24,
+      bonusTime: LEVEL_DURATION_SECONDS,
       clearBonus: 600,
       keeperSpeedMult: 1.56,
       keeperReadBoost: 0.26,
@@ -171,7 +172,7 @@
       difficultyTier: "master",
       targetGoals: 5,
       maxChances: MAX_CHANCES,
-      bonusTime: 22,
+      bonusTime: LEVEL_DURATION_SECONDS,
       clearBonus: 1000,
       keeperSpeedMult: 1.7,
       keeperReadBoost: 0.3,
@@ -243,6 +244,7 @@
       levelAttempts: 0,
       levelHistory: [],
       levelStatus: "playing", // "playing" | "complete" | "victory" | "failed"
+      lastFailReason: null,   // null | "chances" | "timeout"
       lastResult: null,
       lastTimeBonus: 0,
       lastChancesBonus: 0,
@@ -314,6 +316,34 @@
       return state.bonusTimeRemaining;
     }
 
+    function setRemainingTime(seconds) {
+      const val = Number(seconds);
+      if (Number.isFinite(val)) {
+        state.bonusTimeRemaining = Math.max(0, Math.min(state.bonusTimeTotal, val));
+      }
+      return state.bonusTimeRemaining;
+    }
+
+    function expireTime() {
+      const cfg = getLevelConfig(state.level);
+      state.bonusTimeRemaining = 0;
+      state.lastTimeBonus = 0;
+      state.lastChancesBonus = 0;
+      state.lastFailReason = "timeout";
+      state.levelStatus = "failed";
+      return {
+        status: "failed",
+        reason: "timeout",
+        isFinalVictory: false,
+        config: cfg,
+        levelBonus: 0,
+        timeBonus: 0,
+        chancesBonus: 0,
+        chancesRemaining: state.chancesRemaining,
+        bonusTimeRemaining: 0,
+      };
+    }
+
     function resetBonusTime() {
       const cfg = getLevelConfig(state.level);
       state.bonusTimeTotal = cfg.bonusTime;
@@ -326,11 +356,12 @@
       const goalsNeeded = Math.max(0, cfg.targetGoals - state.levelGoals);
 
       if (goalsNeeded === 0) {
-        const timeBonus = Math.ceil(state.bonusTimeRemaining) * 10;
+        const timeBonus = Math.ceil(state.bonusTimeRemaining) * 2;
         const chancesBonus = state.chancesRemaining * 75;
         const levelBonus = cfg.clearBonus + timeBonus + chancesBonus;
         state.lastTimeBonus = timeBonus;
         state.lastChancesBonus = chancesBonus;
+        state.lastFailReason = null;
         state.score += levelBonus;
         state.highestCompletedLevel = Math.max(state.highestCompletedLevel, cfg.level);
         const isFinalVictory = cfg.level >= TOTAL_LEVELS;
@@ -338,6 +369,7 @@
         updateHighScore();
         return {
           status: state.levelStatus,
+          reason: null,
           isFinalVictory,
           config: cfg,
           levelBonus,
@@ -352,9 +384,11 @@
         state.bonusTimeRemaining = 0;
         state.lastTimeBonus = 0;
         state.lastChancesBonus = 0;
+        state.lastFailReason = "chances";
         state.levelStatus = "failed";
         return {
           status: "failed",
+          reason: "chances",
           isFinalVictory: false,
           config: cfg,
           levelBonus: 0,
@@ -368,6 +402,7 @@
       state.levelStatus = "playing";
       return {
         status: "playing",
+        reason: null,
         isFinalVictory: false,
         config: cfg,
         levelBonus: 0,
@@ -471,6 +506,7 @@
       state.levelAttempts = 0;
       state.levelHistory = [];
       state.levelStatus = "playing";
+      state.lastFailReason = null;
       state.lastResult = null;
       state.lastTimeBonus = 0;
       state.lastChancesBonus = 0;
@@ -510,9 +546,12 @@
       state,
       MAX_CHANCES,
       TOTAL_LEVELS,
+      LEVEL_DURATION_SECONDS,
       getLevelConfig: () => getLevelConfig(state.level),
       evaluateGoalFrame,
       tickBonusTime,
+      setRemainingTime,
+      expireTime,
       resetBonusTime,
       recordShot,
       getAccuracy,
@@ -530,5 +569,6 @@
     LEVEL_CONFIGS,
     MAX_CHANCES,
     TOTAL_LEVELS,
+    LEVEL_DURATION_SECONDS,
   };
 })();

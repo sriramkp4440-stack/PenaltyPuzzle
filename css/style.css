@@ -890,7 +890,15 @@ body.gameplay-active {
   background: rgba(245, 158, 11, 0.22);
   border-color: #fbbf24;
   color: #fde68a;
-  animation: timer-pulse 0.7s ease-in-out infinite alternate;
+  animation: timer-pulse 0.85s ease-in-out infinite alternate;
+}
+
+.bonus-timer.is-critical {
+  background: rgba(244, 63, 94, 0.28);
+  border-color: #fb7185;
+  color: #fecdd3;
+  box-shadow: 0 0 12px rgba(251, 113, 133, 0.55);
+  animation: timer-pulse 0.42s ease-in-out infinite alternate;
 }
 
 .bonus-timer.is-expired {
@@ -2499,6 +2507,7 @@ body.gameplay-active {
   .hud-value.is-popping,
   .score-popup.is-floating,
   .bonus-timer.is-low,
+  .bonus-timer.is-critical,
   .trophy-svg,
   .goal-blocker.is-hit {
     animation: none;

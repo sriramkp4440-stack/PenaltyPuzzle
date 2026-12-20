@@ -15,6 +15,7 @@ PenaltyPuzzle/
 │   ├── football.js     # Ball positioning, aiming, shot power, and flight physics
 │   ├── goalkeeper.js   # Goalkeeper AI, speed profiles, feints, and collision
 │   ├── scoring.js      # 10-level progressive difficulty, scoring, and chances
+│   ├── timer.js        # Drift-free 3-minute countdown timer with duplicate guard
 │   └── main.js         # Core UI, menu navigation, settings, and input controller
 ├── assets/
 │   ├── images/         # Sprites, backgrounds, and UI graphics
@@ -22,6 +23,13 @@ PenaltyPuzzle/
 ├── .gitignore          # Ignored local/editor files
 └── README.md           # Project documentation
 ```
+
+## Three-Minute Level Timer
+
+- **3:00 per level:** Every level starts with a drift-free `3:00` (`180s`) countdown driven by `performance.now()` delta tracking (`js/timer.js`).
+- **Duplicate timer guard:** Calling `start()` while active is a safe no-op, ensuring only one timer interval ever exists.
+- **Pause, resume & stop:** Automatically pauses inside menus, modals, and hidden browser tabs; stops immediately on level completion, victory, failure, or timeout.
+- **Expiration handling:** Reaching `0:00` triggers **Time's Up!**, resets progress and timer, and restarts from Level 1. Displays amber warning at `≤ 0:30` and urgent coral pulse at `≤ 0:10`.
 
 ## Progressive Difficulty System
 
