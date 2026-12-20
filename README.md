@@ -11,9 +11,10 @@ PenaltyPuzzle/
 │   └── style.css       # Game styling and layout
 ├── js/
 │   ├── audio.js        # Web Audio sound effects & volume control
+│   ├── challenges.js   # Progressive goal blockers & obstacle collisions (Levels 4–10)
 │   ├── football.js     # Ball positioning, aiming, shot power, and flight physics
-│   ├── goalkeeper.js   # Goalkeeper AI, speed profiles, dive animations, and collision
-│   ├── scoring.js      # Goal/frame detection, score/streak tracking, and levels
+│   ├── goalkeeper.js   # Goalkeeper AI, speed profiles, feints, and collision
+│   ├── scoring.js      # 10-level progressive difficulty, scoring, and chances
 │   └── main.js         # Core UI, menu navigation, settings, and input controller
 ├── assets/
 │   ├── images/         # Sprites, backgrounds, and UI graphics
@@ -21,6 +22,21 @@ PenaltyPuzzle/
 ├── .gitignore          # Ignored local/editor files
 └── README.md           # Project documentation
 ```
+
+## Progressive Difficulty System
+
+| Level | Stage | Difficulty | Keeper Speed | Challenge Complexity |
+|---|---|---|---|---|
+| 1 | Training Ground | Very Easy | `0.72×` | Open goal |
+| 2 | Local Friendly | Easy | `0.84×` | Open goal |
+| 3 | City Derby | Easy | `0.92×` | Faster patrol sway |
+| 4 | Regional Cup | Medium | `1.04×` | 1 static blocker |
+| 5 | National Qualifier | Medium | `1.12×` | 1 shifting blocker |
+| 6 | Group Stage | Medium-Hard | `1.22×` | Blocker + keeper feint |
+| 7 | Round of 16 | Hard | `1.32×` | Moving blocker |
+| 8 | Quarter-Final | Very Hard | `1.44×` | Fast elevated sweeper |
+| 9 | Semi-Final | Expert | `1.56×` | Expert sweeper + keeper feint |
+| 10 | World Final | Master | `1.70×` | Double moving sweepers + keeper feint |
 
 ## 10-Level Campaign Progression
 

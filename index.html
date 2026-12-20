@@ -269,6 +269,9 @@
               </div>
             </div>
 
+            <!-- Progressive Challenge Blockers (Levels 4–10) -->
+            <div id="goal-obstacles" class="goal-obstacles" aria-hidden="true"></div>
+
             <!-- Exact Aim Crosshair & Impact Ring -->
             <div id="aim-reticle" class="aim-reticle" aria-hidden="true"></div>
             <div id="goal-impact-ring" class="goal-impact-ring" aria-hidden="true"></div>
@@ -822,6 +825,10 @@
       <div class="modal-card modal-card-compact intro-card">
         <span id="intro-badge" class="intro-badge">Level 1 of 10</span>
         <h2 id="intro-title" class="intro-title">Training Ground</h2>
+        <div class="intro-meta-badges">
+          <span id="intro-difficulty" class="difficulty-pill" data-tier="very-easy">Very Easy</span>
+          <span id="intro-challenge" class="challenge-pill">Open Goal</span>
+        </div>
         <div id="intro-campaign-dots" class="campaign-dots campaign-dots-lg" aria-hidden="true"></div>
         <div class="intro-targets">
           <div class="intro-pill">
@@ -979,6 +986,7 @@
   <script src="js/audio.js"></script>
   <script src="js/football.js"></script>
   <script src="js/goalkeeper.js"></script>
+  <script src="js/challenges.js"></script>
   <script src="js/scoring.js"></script>
   <script src="js/main.js"></script>
 </body>

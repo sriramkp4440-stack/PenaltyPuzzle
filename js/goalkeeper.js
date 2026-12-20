@@ -72,6 +72,11 @@
       diveHeight: "mid",
       speedMult: 1,
       readBoost: 0,
+      hitboxMult: 1,
+      patrolRangeOverride: null,
+      feintEnabled: false,
+      feintTimer: 0,
+      feintOffset: 0,
       normX: 0.5,        // current center X inside .goal-zones (0..1)
       normY: 0.58,       // current center Y inside .goal-zones (0..1)
       patrolPhase: 0,
@@ -94,15 +99,20 @@
       const base = SPEED_PROFILES[state.difficulty] || SPEED_PROFILES.normal;
       const mult = Math.max(0.65, Number(state.speedMult) || 1);
       const boost = Number(state.readBoost) || 0;
+      const hbMult = clamp(Number(state.hitboxMult) || 1, 0.78, 1.24);
+      const patrolRange =
+        state.patrolRangeOverride !== null
+          ? clamp(state.patrolRangeOverride, 0.08, 0.26)
+          : clamp(base.patrolRange * (0.9 + mult * 0.12), 0.08, 0.25);
       return {
         label: base.label,
         patrolSpeed: base.patrolSpeed * mult,
-        patrolRange: clamp(base.patrolRange * (0.9 + mult * 0.12), 0.08, 0.25),
-        diveDurationMs: Math.round(clamp(base.diveDurationMs / mult, 210, 760)),
-        reactionDelayMs: Math.round(clamp(base.reactionDelayMs / mult, 20, 180)),
-        readChance: clamp(base.readChance + boost, 0.12, 0.85),
-        hitboxWidth: base.hitboxWidth,
-        hitboxHeight: base.hitboxHeight,
+        patrolRange,
+        diveDurationMs: Math.round(clamp(base.diveDurationMs / mult, 185, 780)),
+        reactionDelayMs: Math.round(clamp(base.reactionDelayMs / mult, 16, 190)),
+        readChance: clamp(base.readChance + boost, 0.1, 0.88),
+        hitboxWidth: clamp(base.hitboxWidth * hbMult, 0.15, 0.3),
+        hitboxHeight: clamp(base.hitboxHeight * (0.92 + hbMult * 0.08), 0.54, 0.8),
       };
     }
 
@@ -277,10 +287,21 @@
       if (!levelConfig) {
         state.speedMult = 1;
         state.readBoost = 0;
+        state.hitboxMult = 1;
+        state.patrolRangeOverride = null;
+        state.feintEnabled = false;
+        state.feintOffset = 0;
         return;
       }
       state.speedMult = Number(levelConfig.keeperSpeedMult) || 1;
       state.readBoost = Number(levelConfig.keeperReadBoost) || 0;
+      state.hitboxMult = Number(levelConfig.keeperHitboxMult) || 1;
+      state.patrolRangeOverride = Number.isFinite(levelConfig.keeperPatrolRange)
+        ? levelConfig.keeperPatrolRange
+        : null;
+      state.feintEnabled = Boolean(levelConfig.keeperFeint);
+      state.feintOffset = 0;
+      state.feintTimer = 1.6;
     }
 
     function setPosition(zone) {
@@ -326,9 +347,24 @@
           applyVisualState();
         }
       } else if (state.stateName === "idle" && !prefersReducedMotion) {
-        // Gentle ready-stance lateral patrol inside the goal mouth
+        // Gentle ready-stance lateral patrol inside the goal mouth (+ optional feint burst on higher levels)
         state.patrolPhase += dt * profile.patrolSpeed * Math.PI * 2;
-        state.normX = 0.5 + Math.sin(state.patrolPhase) * profile.patrolRange;
+        if (state.feintEnabled) {
+          state.feintTimer -= dt;
+          if (state.feintTimer <= 0) {
+            state.feintOffset = (Math.random() >= 0.5 ? 1 : -1) * 0.085;
+            state.feintTimer = 1.5 + Math.random() * 1.4;
+          } else {
+            state.feintOffset *= Math.max(0, 1 - dt * 4.5);
+          }
+        } else {
+          state.feintOffset = 0;
+        }
+        state.normX = clamp(
+          0.5 + Math.sin(state.patrolPhase) * profile.patrolRange + state.feintOffset,
+          0.16,
+          0.84
+        );
         state.normY = 0.58;
         applyVisualState();
       }

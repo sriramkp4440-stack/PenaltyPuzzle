@@ -409,8 +409,58 @@ body.gameplay-active {
 }
 
 .hud-value-sm {
-  font-size: clamp(0.74rem, 1.3vw, 0.88rem);
+  font-size: clamp(0.68rem, 1.15vw, 0.82rem);
   letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.hud-stat-difficulty[data-tier="very-easy"] .hud-value,
+.difficulty-pill[data-tier="very-easy"] {
+  color: #86efac;
+  border-color: rgba(134, 239, 172, 0.55);
+}
+
+.hud-stat-difficulty[data-tier="easy"] .hud-value,
+.difficulty-pill[data-tier="easy"] {
+  color: #6ee7b7;
+  border-color: rgba(110, 231, 183, 0.5);
+}
+
+.hud-stat-difficulty[data-tier="medium"] .hud-value,
+.difficulty-pill[data-tier="medium"] {
+  color: #fde047;
+  border-color: rgba(253, 224, 71, 0.5);
+}
+
+.hud-stat-difficulty[data-tier="medium-hard"] .hud-value,
+.difficulty-pill[data-tier="medium-hard"] {
+  color: #fcd34d;
+  border-color: rgba(252, 211, 77, 0.55);
+}
+
+.hud-stat-difficulty[data-tier="hard"] .hud-value,
+.difficulty-pill[data-tier="hard"] {
+  color: #fb923c;
+  border-color: rgba(251, 146, 60, 0.55);
+}
+
+.hud-stat-difficulty[data-tier="very-hard"] .hud-value,
+.difficulty-pill[data-tier="very-hard"] {
+  color: #f97316;
+  border-color: rgba(249, 115, 22, 0.6);
+}
+
+.hud-stat-difficulty[data-tier="expert"] .hud-value,
+.difficulty-pill[data-tier="expert"] {
+  color: #fb7185;
+  border-color: rgba(251, 113, 133, 0.62);
+}
+
+.hud-stat-difficulty[data-tier="master"] .hud-value,
+.difficulty-pill[data-tier="master"] {
+  color: #f0abfc;
+  border-color: rgba(240, 171, 252, 0.72);
+  text-shadow: 0 0 10px rgba(217, 70, 239, 0.5);
 }
 
 .app[data-show-hints="false"] .key-hint,
@@ -1038,6 +1088,86 @@ body.gameplay-active {
   50% {
     transform: translateY(-4px) scaleY(1.02);
   }
+}
+
+/* Progressive Challenge Blockers (Levels 4–10) */
+.goal-obstacles {
+  position: absolute;
+  left: 6.5%;
+  right: 6.5%;
+  top: 12.5%;
+  bottom: 7%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.goal-blocker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.88) 0%, rgba(180, 83, 9, 0.92) 100%);
+  border: 2px solid #fef08a;
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: left;
+}
+
+.goal-blocker.is-moving {
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.88) 0%, rgba(159, 18, 57, 0.92) 100%);
+  border-color: #fecdd3;
+}
+
+.blocker-stripe {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.16) 0 8px,
+    transparent 8px 16px
+  );
+}
+
+.goal-blocker.is-hit {
+  animation: blocker-flash 0.35s ease-out;
+}
+
+@keyframes blocker-flash {
+  0%, 100% {
+    filter: brightness(1);
+    transform: translate(-50%, -50%) scale(1);
+  }
+  40% {
+    filter: brightness(1.65);
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+}
+
+.intro-meta-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.difficulty-pill,
+.challenge-pill {
+  padding: 0.22rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: rgba(15, 36, 44, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.challenge-pill {
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.45);
 }
 
 /* Exact Aim Crosshair & Impact Ring */
@@ -2369,7 +2499,8 @@ body.gameplay-active {
   .hud-value.is-popping,
   .score-popup.is-floating,
   .bonus-timer.is-low,
-  .trophy-svg {
+  .trophy-svg,
+  .goal-blocker.is-hit {
     animation: none;
   }
 

@@ -119,6 +119,12 @@
     playTone({ type: "square", freq: 920, endFreq: 680, duration: 0.12, gain: 0.1, delay: 0.01 });
   }
 
+  function playBlock() {
+    // Solid barrier block thud
+    playTone({ type: "square", freq: 140, endFreq: 58, duration: 0.14, gain: 0.22 });
+    playTone({ type: "triangle", freq: 220, endFreq: 95, duration: 0.12, gain: 0.15, delay: 0.02 });
+  }
+
   function playLevelComplete() {
     playTone({ type: "triangle", freq: 523.25, duration: 0.16, gain: 0.18, delay: 0 });
     playTone({ type: "triangle", freq: 659.25, duration: 0.16, gain: 0.18, delay: 0.1 });
@@ -179,6 +185,7 @@
     playGoal,
     playSave,
     playPost,
+    playBlock,
     playLevelComplete,
     playLevelFail,
     playVictory,

@@ -57,6 +57,7 @@
   let lastModalOpener = null;
   let football = null;
   let goalkeeper = null;
+  let challenges = null;
   let scoring = null;
   let levelModalTimerId = null;
   let bonusTimerIntervalId = null;
@@ -140,6 +141,7 @@
     elements.hudChances = document.getElementById("hud-chances");
     elements.hudFailed = document.getElementById("hud-failed");
     elements.hudDifficulty = document.getElementById("hud-difficulty");
+    elements.hudDifficultyStat = elements.hudDifficulty ? elements.hudDifficulty.parentElement : null;
     elements.levelObjective = document.getElementById("level-objective");
     elements.shotPips = document.getElementById("shot-pips");
     elements.bonusTimer = document.getElementById("bonus-timer");
@@ -204,6 +206,8 @@
     elements.levelIntroModal = document.getElementById("level-intro-modal");
     elements.introBadge = document.getElementById("intro-badge");
     elements.introTitle = document.getElementById("intro-title");
+    elements.introDifficulty = document.getElementById("intro-difficulty");
+    elements.introChallenge = document.getElementById("intro-challenge");
     elements.introCampaignDots = document.getElementById("intro-campaign-dots");
     elements.introGoals = document.getElementById("intro-goals");
     elements.introChances = document.getElementById("intro-chances");
@@ -494,7 +498,7 @@
     const total = scoring.TOTAL_LEVELS || 10;
     if (elements.campaignStageLabel) {
       elements.campaignStageLabel.textContent =
-        "Level " + cfg.level + "/" + total + " · " + cfg.name;
+        "Level " + cfg.level + "/" + total + " · " + cfg.name + " (" + cfg.difficultyLabel + ")";
     }
     renderCampaignDots(elements.campaignDots);
     renderCampaignDots(elements.modalCampaignDots);
@@ -535,7 +539,12 @@
       elements.hudFailed.textContent = String(gameState.failedShots);
     }
     if (elements.hudDifficulty) {
-      elements.hudDifficulty.textContent = formatLabel(gameState.settings.difficulty);
+      const cfg = scoring ? scoring.getLevelConfig() : null;
+      const diffLabel = cfg ? cfg.difficultyLabel : formatLabel(gameState.settings.difficulty);
+      elements.hudDifficulty.textContent = diffLabel;
+      if (elements.hudDifficultyStat && cfg) {
+        elements.hudDifficultyStat.dataset.tier = cfg.difficultyTier || "medium";
+      }
     }
     if (elements.menuHighscoreInfo) {
       elements.menuHighscoreInfo.textContent = "Best: " + gameState.highScore;
@@ -554,6 +563,9 @@
     if (goalkeeper && typeof goalkeeper.setLevelModifier === "function") {
       goalkeeper.setLevelModifier(cfg);
     }
+    if (challenges && typeof challenges.setLevel === "function") {
+      challenges.setLevel(cfg);
+    }
   }
 
   function openLevelIntro(cfg) {
@@ -571,6 +583,16 @@
     }
     if (elements.introTitle) {
       elements.introTitle.textContent = activeCfg.name;
+    }
+    if (elements.introDifficulty) {
+      elements.introDifficulty.textContent = activeCfg.difficultyLabel;
+      elements.introDifficulty.dataset.tier = activeCfg.difficultyTier || "medium";
+    }
+    if (elements.introChallenge) {
+      elements.introChallenge.textContent =
+        activeCfg.challenge && activeCfg.challenge.label
+          ? activeCfg.challenge.label
+          : "Open Goal";
     }
     if (elements.introGoals) {
       elements.introGoals.textContent = activeCfg.targetGoals + " Goals";
@@ -1842,6 +1864,13 @@
     syncStateFromScoring();
   }
 
+  function initChallenges() {
+    if (!window.PenaltyChallenges) {
+      return;
+    }
+    challenges = window.PenaltyChallenges.createController();
+  }
+
   function initFootball() {
     if (!window.PenaltyFootball) {
       return;
@@ -1869,6 +1898,18 @@
             };
           }
         }
+        if (challenges) {
+          const blk = challenges.checkCollision(resolvedShot);
+          if (blk.isBlocked) {
+            return {
+              isSaved: true,
+              isBlocked: true,
+              outcome: "block",
+              keeperX: blk.blockerX,
+              keeperDirection: blk.blockerX < 0.5 ? "left" : "right",
+            };
+          }
+        }
         if (!goalkeeper) {
           return { isSaved: false, outcome: "goal" };
         }
@@ -1885,7 +1926,7 @@
               pointsEarned: 100,
               tags: [],
               streak: 1,
-              levelResult: { status: "playing", config: { level: 1, name: "Warm-Up" } },
+              levelResult: { status: "playing", config: { level: 1, name: "Training Ground" } },
             };
 
         if (goalkeeper) {
@@ -1908,6 +1949,19 @@
           showOutcomeBanner("miss", label, chanceMsg);
           showScorePopup(label, "miss");
           setStatus(label + " " + chanceMsg);
+        } else if (record.outcome === "block") {
+          pulseElement(elements.hudFailed);
+          pulseElement(elements.hudChances);
+          playSfx("playBlock");
+          const chanceMsg =
+            record.chancesRemaining === 0
+              ? "No chances left — restarting from Level 1!"
+              : record.chancesRemaining === 1
+                ? "1 chance left!"
+                : record.chancesRemaining + " chances left";
+          showOutcomeBanner("miss", "BLOCKED!", chanceMsg);
+          showScorePopup("BLOCKED!", "miss");
+          setStatus("Blocked by barrier! " + chanceMsg);
         } else if (record.outcome === "save") {
           pulseElement(elements.hudFailed);
           pulseElement(elements.hudChances);
@@ -1969,6 +2023,9 @@
         if (goalkeeper) {
           goalkeeper.reset();
         }
+        if (challenges) {
+          challenges.randomizePositions();
+        }
         if (scoring && scoring.state.levelStatus !== "playing") {
           return;
         }
@@ -1987,6 +2044,7 @@
     gameState.settings = loadSettings();
     initScoring();
     initGoalkeeper();
+    initChallenges();
     initFootball();
     setGameplayActive(true);
     setScreen("menu");
@@ -2011,6 +2069,9 @@
     },
     get goalkeeper() {
       return goalkeeper;
+    },
+    get challenges() {
+      return challenges;
     },
     get scoring() {
       return scoring;
