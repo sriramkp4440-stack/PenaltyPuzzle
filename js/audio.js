@@ -201,24 +201,111 @@
     playTone({ type: "triangle", freq: 240, endFreq: 110, duration: 0.11, gain: 0.1 });
   }
 
+  function playWhistle(delay, duration) {
+    if (!enabled || volume <= 0) {
+      return;
+    }
+    const ctx = ensureContext();
+    if (!ctx) {
+      return;
+    }
+
+    const start = ctx.currentTime + (delay || 0);
+    const dur = duration || 0.42;
+    const peakGain = Math.max(0.0001, 0.13 * volume);
+
+    // Carrier tone (bright referee whistle)
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(2680, start);
+    osc.frequency.linearRampToValueAtTime(2740, start + dur * 0.25);
+    osc.frequency.linearRampToValueAtTime(2640, start + dur);
+
+    // Pea-whistle LFO trill (~36 Hz warble)
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(36, start);
+    lfoGain.gain.setValueAtTime(115, start);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.linearRampToValueAtTime(peakGain, start + 0.018);
+    env.gain.setValueAtTime(peakGain * 0.92, start + dur * 0.8);
+    env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    osc.connect(env);
+    env.connect(ctx.destination);
+
+    lfo.start(start);
+    osc.start(start);
+    lfo.stop(start + dur + 0.03);
+    osc.stop(start + dur + 0.03);
+
+    // Subtle airy breath hiss through whistle slot
+    playNoise({
+      filterType: "bandpass",
+      freq: 2700,
+      q: 3.2,
+      duration: dur,
+      gain: 0.035,
+      attack: 0.015,
+      delay: delay || 0,
+    });
+  }
+
+  function playClaps(delay, clapCount) {
+    if (!enabled || volume <= 0) {
+      return;
+    }
+    const baseDelay = delay || 0;
+    const count = Math.min(28, Math.max(6, Number(clapCount) || 18));
+
+    // Layered crowd hand-claps with randomized timing, pitch, and snap
+    for (let i = 0; i < count; i += 1) {
+      const progress = i / count;
+      const offset = baseDelay + progress * 0.95 + (Math.random() - 0.5) * 0.04;
+      const freq = 1150 + Math.random() * 820;
+      const dur = 0.045 + Math.random() * 0.04;
+      // Swell slightly in the middle of the applause, then taper off
+      const envelope = 0.45 + Math.sin(progress * Math.PI) * 0.55;
+      playNoise({
+        filterType: "bandpass",
+        freq,
+        endFreq: freq * 0.65,
+        q: 1.5 + Math.random() * 1.1,
+        duration: dur,
+        gain: (0.095 + Math.random() * 0.06) * envelope,
+        attack: 0.003,
+        delay: Math.max(0, offset),
+      });
+    }
+  }
+
   function playGoal() {
     playNet();
+    // Referee goal whistle shortly after ball hits the net
+    playWhistle(0.08, 0.44);
     // Stadium crowd roar swell
     playNoise({
       filterType: "lowpass",
       freq: 620,
       endFreq: 1450,
       q: 0.7,
-      duration: 0.95,
+      duration: 1.15,
       gain: 0.16,
       attack: 0.18,
       delay: 0.04,
     });
+    // Crowd applause / clapping volley
+    playClaps(0.18, 20);
     // Celebratory goal fanfare chord
-    playTone({ type: "triangle", freq: 523.25, duration: 0.22, gain: 0.18, delay: 0.05 });
-    playTone({ type: "triangle", freq: 659.25, duration: 0.24, gain: 0.18, delay: 0.13 });
-    playTone({ type: "triangle", freq: 783.99, duration: 0.36, gain: 0.2, delay: 0.21 });
-    playTone({ type: "sine", freq: 1046.5, duration: 0.48, gain: 0.14, delay: 0.28 });
+    playTone({ type: "triangle", freq: 523.25, duration: 0.22, gain: 0.16, delay: 0.06 });
+    playTone({ type: "triangle", freq: 659.25, duration: 0.24, gain: 0.16, delay: 0.14 });
+    playTone({ type: "triangle", freq: 783.99, duration: 0.36, gain: 0.18, delay: 0.22 });
+    playTone({ type: "sine", freq: 1046.5, duration: 0.48, gain: 0.13, delay: 0.3 });
   }
 
   function playSave() {
@@ -518,6 +605,8 @@
     playShoot,
     playKick,
     playNet,
+    playWhistle,
+    playClaps,
     playGoal,
     playSave,
     playPost,
