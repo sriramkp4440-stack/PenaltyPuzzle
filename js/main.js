@@ -537,6 +537,7 @@
     const secs =
       Number(durationSeconds) ||
       (scoring ? scoring.getLevelDurationSeconds() : 180);
+    lastTimerWarning = null;
     if (levelTimer) {
       levelTimer.reset(secs);
     }
@@ -575,6 +576,12 @@
       goalkeeper.reset();
     }
     const timeoutResult = scoring.expireTime();
+    syncSessionActivity();
+    setWorldPaused(true);
+    const audio = getAudio();
+    if (audio && typeof audio.stopMusic === "function") {
+      audio.stopMusic();
+    }
     updateHud();
     playSfx("playLevelFail");
     showOutcomeBanner("miss", "TIME'S UP!", "3:00 expired — restarting from Level 1");
@@ -990,6 +997,7 @@
 
   function beginActiveLevel() {
     closeAllModals(false);
+    setWorldPaused(false);
     playSfx("playStart");
     if (scoring) {
       const cfg = scoring.getLevelConfig();
@@ -1021,6 +1029,7 @@
       return;
     }
     stopBonusTimer();
+    setWorldPaused(true);
     if (elements.victoryBadge) {
       elements.victoryBadge.textContent = scoring.state.newHighScore
         ? "Champion · New Best!"
@@ -1053,6 +1062,7 @@
       return;
     }
     haltBonusTimer();
+    setWorldPaused(true);
     const isComplete = levelResult.status === "complete";
     const isTimeout = levelResult.reason === "timeout";
     const cfg = levelResult.config;
@@ -1399,6 +1409,7 @@
       restoreFocus &&
       gameState.screen === "game" &&
       !gameState.activeModal &&
+      !gameState.isPaused &&
       scoring &&
       scoring.state.levelStatus === "playing"
     ) {
@@ -1441,6 +1452,10 @@
     gameState.isPaused = false;
     setWorldPaused(false);
     hideOutcomeBanner();
+    const audio = getAudio();
+    if (audio && typeof audio.stopMusic === "function") {
+      audio.stopMusic();
+    }
 
     if (football) {
       football.reset(false);
@@ -1496,6 +1511,11 @@
     setScreen("game");
     setGameplayActive(true);
     hideOutcomeBanner();
+    const isFreshLevel =
+      scoring &&
+      scoring.state.levelAttempts === 0 &&
+      (!levelTimer || levelTimer.getState().remainingMs >= levelTimer.getState().durationMs - 50);
+
     if (scoring && (scoring.state.levelStatus === "failed" || scoring.state.levelStatus === "victory")) {
       scoring.resetMatch();
       resetPauseLimit();
@@ -1503,7 +1523,7 @@
     } else if (scoring && scoring.state.levelStatus === "complete") {
       scoring.nextLevel();
       resetBonusTimer(scoring.getLevelDurationSeconds());
-    } else if (scoring && scoring.state.levelAttempts === 0) {
+    } else if (isFreshLevel) {
       resetBonusTimer(scoring.getLevelDurationSeconds());
     }
     gameState.isPaused = false;
@@ -1524,10 +1544,14 @@
       });
     }
     updateHud();
-    if (scoring && scoring.state.levelAttempts === 0) {
+    if (isFreshLevel || (scoring && scoring.state.levelAttempts === 0 && levelTimer && levelTimer.getState().remainingMs >= levelTimer.getState().durationMs - 50)) {
       openLevelIntro(activeCfg);
     } else {
       startBonusTimer();
+      const audio = getAudio();
+      if (audio && typeof audio.startMusic === "function") {
+        audio.startMusic();
+      }
       playSfx("playStart");
       if (elements.gameContainer) {
         elements.gameContainer.focus({ preventScroll: true });
@@ -2126,6 +2150,8 @@
         if (scoring) {
           scoring.resetMatch();
         }
+        resetPauseLimit();
+        resetBonusTimer(scoring ? scoring.getLevelDurationSeconds() : 180);
         showMenu();
       });
     }
