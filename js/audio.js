@@ -1,0 +1,111 @@
+/**
+ * Penalty Puzzle - Lightweight Web Audio synthesizer for UI and game cues.
+ * Respects browser autoplay policies by unlocking on the first user gesture.
+ */
+
+(function () {
+  "use strict";
+
+  let audioCtx = null;
+  let enabled = true;
+  let volume = 0.7;
+
+  function ensureContext() {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        return null;
+      }
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {
+        // Ignore resume rejection if blocked prior to user interaction
+      });
+    }
+    return audioCtx;
+  }
+
+  function playTone(opts) {
+    if (!enabled || volume <= 0) {
+      return;
+    }
+    const ctx = ensureContext();
+    if (!ctx) {
+      return;
+    }
+
+    const now = ctx.currentTime + (opts.delay || 0);
+    const duration = opts.duration || 0.12;
+    const peakGain = Math.max(0.0001, (opts.gain || 0.18) * volume);
+
+    const osc = ctx.createOscillator();
+    const gainNode = ctx.createGain();
+
+    osc.type = opts.type || "sine";
+    osc.frequency.setValueAtTime(opts.freq || 440, now);
+    if (opts.endFreq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, opts.endFreq), now + duration);
+    }
+
+    gainNode.gain.setValueAtTime(0.0001, now);
+    gainNode.gain.linearRampToValueAtTime(peakGain, now + 0.012);
+    gainNode.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gainNode);
+    gainNode.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playClick() {
+    playTone({ type: "triangle", freq: 520, endFreq: 380, duration: 0.06, gain: 0.14 });
+  }
+
+  function playAim() {
+    playTone({ type: "sine", freq: 620, endFreq: 760, duration: 0.075, gain: 0.12 });
+  }
+
+  function playStart() {
+    playTone({ type: "triangle", freq: 392, duration: 0.12, gain: 0.16, delay: 0 });
+    playTone({ type: "triangle", freq: 523.25, duration: 0.14, gain: 0.18, delay: 0.09 });
+    playTone({ type: "triangle", freq: 659.25, duration: 0.24, gain: 0.2, delay: 0.18 });
+  }
+
+  function playShoot() {
+    playTone({ type: "sine", freq: 180, endFreq: 55, duration: 0.16, gain: 0.28 });
+    playTone({ type: "triangle", freq: 320, endFreq: 140, duration: 0.1, gain: 0.12, delay: 0.02 });
+  }
+
+  function playReset() {
+    playTone({ type: "sine", freq: 420, endFreq: 260, duration: 0.1, gain: 0.12 });
+  }
+
+  function playTest() {
+    playTone({ type: "triangle", freq: 523.25, duration: 0.1, gain: 0.16, delay: 0 });
+    playTone({ type: "triangle", freq: 783.99, duration: 0.18, gain: 0.18, delay: 0.09 });
+  }
+
+  window.PenaltyAudio = {
+    setEnabled(nextEnabled) {
+      enabled = Boolean(nextEnabled);
+    },
+    setVolume(nextVolume) {
+      const parsed = Number(nextVolume);
+      if (Number.isFinite(parsed)) {
+        volume = Math.min(1, Math.max(0, parsed));
+      }
+    },
+    getState() {
+      return { enabled, volume };
+    },
+    unlock: ensureContext,
+    playClick,
+    playAim,
+    playStart,
+    playShoot,
+    playReset,
+    playTest,
+  };
+})();

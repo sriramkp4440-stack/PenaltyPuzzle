@@ -21,6 +21,7 @@
     data-device="desktop"
     data-orientation="landscape"
     data-input="mouse"
+    data-show-hints="true"
   >
     <!-- Live Stadium Background Layer -->
     <div class="stadium-backdrop" aria-hidden="true">
@@ -86,6 +87,10 @@
           <span class="hud-label">Shots</span>
           <span id="hud-attempts" class="hud-value">0</span>
         </div>
+        <div class="hud-stat hud-stat-difficulty">
+          <span class="hud-label">Mode</span>
+          <span id="hud-difficulty" class="hud-value hud-value-sm">Normal</span>
+        </div>
       </div>
 
       <div class="hud-actions">
@@ -111,11 +116,23 @@
         </button>
         <button
           type="button"
+          id="hud-settings-btn"
+          class="hud-icon-btn"
+          data-action="settings"
+          aria-label="Open settings"
+          title="Settings"
+        >
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.61l-1.92-3.32a.5.5 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.5.5 0 0 0-.59.22L2.74 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z" fill="currentColor" />
+          </svg>
+        </button>
+        <button
+          type="button"
           id="hud-menu-btn"
           class="hud-icon-btn"
           data-action="menu"
-          aria-label="Open main menu"
-          title="Menu"
+          aria-label="Return to main menu"
+          title="Main Menu"
         >
           <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 6h16v2.2H4V6zm0 4.9h16v2.2H4v-2.2zm0 4.9h16V18H4v-2.2z" fill="currentColor" />
@@ -451,18 +468,29 @@
             <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M7 4.5v15l12.5-7.5L7 4.5z" fill="currentColor" />
             </svg>
-            <span>Play Match</span>
+            <span>Start Game</span>
           </button>
 
           <div class="menu-secondary-row">
             <button
               type="button"
-              id="how-to-play-btn"
+              id="instructions-btn"
               class="menu-btn menu-btn-secondary"
-              data-action="help"
+              data-action="instructions"
             >
-              How to Play
+              Instructions
             </button>
+            <button
+              type="button"
+              id="settings-btn"
+              class="menu-btn menu-btn-secondary"
+              data-action="settings"
+            >
+              Settings
+            </button>
+          </div>
+
+          <div class="menu-secondary-row">
             <button
               type="button"
               id="menu-sound-btn"
@@ -472,45 +500,206 @@
             >
               Sound: On
             </button>
+            <button
+              type="button"
+              id="exit-btn"
+              class="menu-btn menu-btn-danger"
+              data-action="exit"
+            >
+              Exit Game
+            </button>
           </div>
         </div>
 
         <div class="menu-footer-meta">
           <span id="menu-device-info" class="menu-meta-pill">Desktop · Landscape</span>
-          <span class="menu-meta-pill">Touch · Mouse · Keyboard</span>
+          <span id="menu-difficulty-info" class="menu-meta-pill">Mode: Normal</span>
         </div>
       </div>
     </section>
 
-    <!-- How To Play Modal -->
+    <!-- Instructions Modal -->
     <div
-      id="help-modal"
+      id="instructions-modal"
       class="modal-overlay"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="help-modal-title"
+      aria-labelledby="instructions-modal-title"
       hidden
     >
       <div class="modal-card">
-        <h2 id="help-modal-title">How to Play</h2>
+        <h2 id="instructions-modal-title">Instructions</h2>
         <ul class="help-list">
-          <li><strong>Aim:</strong> Tap or click a goal zone (Left, Center, Right), swipe across the pitch, or press <code>A</code>/<code>←</code>, <code>W</code>/<code>↑</code>, <code>D</code>/<code>→</code>.</li>
-          <li><strong>Shoot:</strong> Press the golden <strong>Shoot</strong> button or hit <code>Space</code> / <code>Enter</code>.</li>
-          <li><strong>Reset:</strong> Press <strong>Reset</strong> or <code>Esc</code> to clear your selected target.</li>
-          <li><strong>Tip:</strong> Gameplay locks scrolling so you can aim smoothly on both phones and desktops.</li>
+          <li><strong>Aim your shot:</strong> Tap or click the <strong>Left</strong>, <strong>Center</strong>, or <strong>Right</strong> goal zone, swipe across the pitch, or press <code>A</code>/<code>←</code>, <code>W</code>/<code>↑</code>, <code>D</code>/<code>→</code>.</li>
+          <li><strong>Take the penalty:</strong> Press the golden <strong>Shoot</strong> button or hit <code>Space</code> / <code>Enter</code>.</li>
+          <li><strong>Reset aim:</strong> Press <strong>Reset</strong> or <code>Esc</code> to clear your target zone.</li>
+          <li><strong>Controls &amp; navigation:</strong> Use the top HUD buttons anytime to toggle sound, adjust settings, or return to the main menu.</li>
         </ul>
-        <button
-          type="button"
-          id="close-help-btn"
-          class="menu-btn menu-btn-primary modal-close-btn"
-          data-action="close-help"
-        >
-          Got It
-        </button>
+        <div class="modal-actions">
+          <button
+            type="button"
+            id="instructions-back-btn"
+            class="menu-btn menu-btn-secondary modal-btn"
+            data-action="close-instructions"
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            id="instructions-play-btn"
+            class="menu-btn menu-btn-primary modal-btn"
+            data-action="play"
+          >
+            Start Game
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div
+      id="settings-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-modal-title"
+      hidden
+    >
+      <div class="modal-card">
+        <h2 id="settings-modal-title">Settings</h2>
+
+        <div class="settings-group">
+          <div class="setting-row">
+            <div class="setting-text">
+              <span class="setting-title">Sound Effects</span>
+              <span class="setting-desc">Enable UI and gameplay sound cues</span>
+            </div>
+            <button
+              type="button"
+              id="setting-sound-toggle"
+              class="toggle-btn"
+              role="switch"
+              aria-checked="true"
+            >
+              On
+            </button>
+          </div>
+
+          <div class="setting-row setting-row-stack">
+            <div class="setting-header">
+              <label for="setting-volume-range" class="setting-title">Master Volume</label>
+              <span id="setting-volume-value" class="setting-value">70%</span>
+            </div>
+            <div class="volume-control-row">
+              <input
+                type="range"
+                id="setting-volume-range"
+                class="volume-slider"
+                min="0"
+                max="100"
+                step="5"
+                value="70"
+              />
+              <button
+                type="button"
+                id="setting-test-sound-btn"
+                class="mini-action-btn"
+              >
+                Test
+              </button>
+            </div>
+          </div>
+
+          <div class="setting-row setting-row-stack">
+            <span class="setting-title">Difficulty</span>
+            <div class="segmented-control" role="group" aria-label="Difficulty level">
+              <button type="button" class="segment-btn" data-difficulty="easy" aria-pressed="false">Easy</button>
+              <button type="button" class="segment-btn is-active" data-difficulty="normal" aria-pressed="true">Normal</button>
+              <button type="button" class="segment-btn" data-difficulty="hard" aria-pressed="false">Hard</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-text">
+              <span class="setting-title">Key &amp; Zone Hints</span>
+              <span class="setting-desc">Show shortcut badges and L/C/R tags</span>
+            </div>
+            <button
+              type="button"
+              id="setting-hints-toggle"
+              class="toggle-btn"
+              role="switch"
+              aria-checked="true"
+            >
+              On
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            id="settings-reset-btn"
+            class="menu-btn menu-btn-secondary modal-btn"
+          >
+            Defaults
+          </button>
+          <button
+            type="button"
+            id="settings-done-btn"
+            class="menu-btn menu-btn-primary modal-btn"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exit / Return Modal -->
+    <div
+      id="exit-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="exit-modal-title"
+      hidden
+    >
+      <div class="modal-card modal-card-compact">
+        <h2 id="exit-modal-title">Exit Penalty Puzzle?</h2>
+        <p id="exit-modal-message" class="modal-message">
+          You can close the game if supported by your browser or device, or return to the main menu.
+        </p>
+        <div class="modal-actions modal-actions-stack">
+          <div class="menu-secondary-row">
+            <button
+              type="button"
+              id="exit-confirm-btn"
+              class="menu-btn menu-btn-danger modal-btn"
+            >
+              Exit Game
+            </button>
+            <button
+              type="button"
+              id="exit-cancel-btn"
+              class="menu-btn menu-btn-primary modal-btn"
+            >
+              Return to Menu
+            </button>
+          </div>
+          <button
+            type="button"
+            id="exit-back-btn"
+            class="menu-btn menu-btn-secondary modal-btn"
+            hidden
+          >
+            Go Back to Previous Page
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
+  <script src="js/audio.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

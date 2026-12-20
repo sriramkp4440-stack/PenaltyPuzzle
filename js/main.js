@@ -1,11 +1,13 @@
 /**
- * Penalty Puzzle - Main UI, responsive layout, and multi-device input controller.
+ * Penalty Puzzle - Main UI, menu navigation, settings, and multi-device input controller.
  */
 
 (function () {
   "use strict";
 
   const ZONES = ["left", "center", "right"];
+  const DIFFICULTIES = ["easy", "normal", "hard"];
+  const SETTINGS_STORAGE_KEY = "penalty_puzzle_settings_v1";
   const SWIPE_THRESHOLD_PX = 36;
   const BLOCKED_SCROLL_KEYS = new Set([
     "ArrowUp",
@@ -16,12 +18,20 @@
     "Spacebar",
   ]);
 
+  const DEFAULT_SETTINGS = {
+    soundEnabled: true,
+    volume: 70,
+    difficulty: "normal",
+    showHints: true,
+  };
+
   const gameState = {
     initialized: false,
     gameplayActive: true,
     screen: "menu",
-    helpOpen: false,
-    soundEnabled: true,
+    activeModal: null,
+    soundEnabled: DEFAULT_SETTINGS.soundEnabled,
+    settings: Object.assign({}, DEFAULT_SETTINGS),
     level: 1,
     score: 0,
     attempts: 0,
@@ -33,11 +43,61 @@
   };
 
   const elements = {};
+  let lastModalOpener = null;
+
   const pointerTracker = {
     activeId: null,
     startX: 0,
     startY: 0,
   };
+
+  function getAudio() {
+    return window.PenaltyAudio || null;
+  }
+
+  function playSfx(name) {
+    const audio = getAudio();
+    if (!audio || typeof audio[name] !== "function") {
+      return;
+    }
+    audio[name]();
+  }
+
+  function loadSettings() {
+    try {
+      const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+      if (!raw) {
+        return Object.assign({}, DEFAULT_SETTINGS);
+      }
+      const parsed = JSON.parse(raw);
+      return {
+        soundEnabled:
+          typeof parsed.soundEnabled === "boolean"
+            ? parsed.soundEnabled
+            : DEFAULT_SETTINGS.soundEnabled,
+        volume: Number.isFinite(Number(parsed.volume))
+          ? Math.min(100, Math.max(0, Math.round(Number(parsed.volume))))
+          : DEFAULT_SETTINGS.volume,
+        difficulty: DIFFICULTIES.includes(parsed.difficulty)
+          ? parsed.difficulty
+          : DEFAULT_SETTINGS.difficulty,
+        showHints:
+          typeof parsed.showHints === "boolean"
+            ? parsed.showHints
+            : DEFAULT_SETTINGS.showHints,
+      };
+    } catch (_) {
+      return Object.assign({}, DEFAULT_SETTINGS);
+    }
+  }
+
+  function saveSettings() {
+    try {
+      window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(gameState.settings));
+    } catch (_) {
+      // Ignore storage failures in restricted browsing modes
+    }
+  }
 
   function cacheElements() {
     elements.app = document.getElementById("app");
@@ -47,21 +107,44 @@
     elements.deviceBadge = document.getElementById("device-badge");
     elements.inputBadge = document.getElementById("input-badge");
     elements.menuDeviceInfo = document.getElementById("menu-device-info");
+    elements.menuDifficultyInfo = document.getElementById("menu-difficulty-info");
 
     elements.hudLevel = document.getElementById("hud-level");
     elements.hudScore = document.getElementById("hud-score");
     elements.hudAttempts = document.getElementById("hud-attempts");
+    elements.hudDifficulty = document.getElementById("hud-difficulty");
     elements.hudHomeButton = document.getElementById("hud-home-btn");
     elements.hudMenuButton = document.getElementById("hud-menu-btn");
+    elements.hudSettingsButton = document.getElementById("hud-settings-btn");
     elements.hudSoundButton = document.getElementById("hud-sound-btn");
 
     elements.mainMenu = document.getElementById("main-menu");
     elements.playButton = document.getElementById("play-btn");
-    elements.howToPlayButton = document.getElementById("how-to-play-btn");
+    elements.instructionsButton = document.getElementById("instructions-btn");
+    elements.settingsButton = document.getElementById("settings-btn");
     elements.menuSoundButton = document.getElementById("menu-sound-btn");
+    elements.exitButton = document.getElementById("exit-btn");
 
-    elements.helpModal = document.getElementById("help-modal");
-    elements.closeHelpButton = document.getElementById("close-help-btn");
+    elements.instructionsModal = document.getElementById("instructions-modal");
+    elements.instructionsBackButton = document.getElementById("instructions-back-btn");
+    elements.instructionsPlayButton = document.getElementById("instructions-play-btn");
+
+    elements.settingsModal = document.getElementById("settings-modal");
+    elements.settingSoundToggle = document.getElementById("setting-sound-toggle");
+    elements.settingVolumeRange = document.getElementById("setting-volume-range");
+    elements.settingVolumeValue = document.getElementById("setting-volume-value");
+    elements.settingTestSoundButton = document.getElementById("setting-test-sound-btn");
+    elements.difficultyButtons = Array.from(document.querySelectorAll(".segment-btn[data-difficulty]"));
+    elements.settingHintsToggle = document.getElementById("setting-hints-toggle");
+    elements.settingsResetButton = document.getElementById("settings-reset-btn");
+    elements.settingsDoneButton = document.getElementById("settings-done-btn");
+
+    elements.exitModal = document.getElementById("exit-modal");
+    elements.exitModalTitle = document.getElementById("exit-modal-title");
+    elements.exitModalMessage = document.getElementById("exit-modal-message");
+    elements.exitConfirmButton = document.getElementById("exit-confirm-btn");
+    elements.exitCancelButton = document.getElementById("exit-cancel-btn");
+    elements.exitBackButton = document.getElementById("exit-back-btn");
 
     elements.goalkeeper = document.getElementById("goalkeeper");
     elements.goalZones = Array.from(document.querySelectorAll(".goal-zone"));
@@ -149,6 +232,58 @@
     updateInputBadge();
   }
 
+  function applySettings() {
+    gameState.soundEnabled = gameState.settings.soundEnabled;
+
+    const audio = getAudio();
+    if (audio) {
+      audio.setEnabled(gameState.settings.soundEnabled);
+      audio.setVolume(gameState.settings.volume / 100);
+    }
+
+    if (elements.app) {
+      elements.app.dataset.showHints = String(gameState.settings.showHints);
+      elements.app.dataset.difficulty = gameState.settings.difficulty;
+    }
+
+    updateSoundUI();
+    updateSettingsUI();
+    updateHud();
+  }
+
+  function updateSettingsUI() {
+    if (elements.settingSoundToggle) {
+      const soundOn = gameState.settings.soundEnabled;
+      elements.settingSoundToggle.setAttribute("aria-checked", String(soundOn));
+      elements.settingSoundToggle.textContent = soundOn ? "On" : "Off";
+    }
+
+    if (elements.settingVolumeRange) {
+      elements.settingVolumeRange.value = String(gameState.settings.volume);
+    }
+
+    if (elements.settingVolumeValue) {
+      elements.settingVolumeValue.textContent = gameState.settings.volume + "%";
+    }
+
+    elements.difficultyButtons.forEach((btn) => {
+      const isSelected = btn.dataset.difficulty === gameState.settings.difficulty;
+      btn.classList.toggle("is-active", isSelected);
+      btn.setAttribute("aria-pressed", String(isSelected));
+    });
+
+    if (elements.settingHintsToggle) {
+      const hintsOn = gameState.settings.showHints;
+      elements.settingHintsToggle.setAttribute("aria-checked", String(hintsOn));
+      elements.settingHintsToggle.textContent = hintsOn ? "On" : "Off";
+    }
+
+    if (elements.menuDifficultyInfo) {
+      elements.menuDifficultyInfo.textContent =
+        "Mode: " + formatLabel(gameState.settings.difficulty);
+    }
+  }
+
   function updateHud() {
     if (elements.hudLevel) {
       elements.hudLevel.textContent = String(gameState.level);
@@ -158,6 +293,9 @@
     }
     if (elements.hudAttempts) {
       elements.hudAttempts.textContent = String(gameState.attempts);
+    }
+    if (elements.hudDifficulty) {
+      elements.hudDifficulty.textContent = formatLabel(gameState.settings.difficulty);
     }
   }
 
@@ -225,12 +363,56 @@
     }
   }
 
+  function getModalElement(name) {
+    if (name === "instructions") {
+      return elements.instructionsModal;
+    }
+    if (name === "settings") {
+      return elements.settingsModal;
+    }
+    if (name === "exit") {
+      return elements.exitModal;
+    }
+    return null;
+  }
+
+  function closeAllModals(restoreFocus) {
+    [elements.instructionsModal, elements.settingsModal, elements.exitModal].forEach((modal) => {
+      if (modal) {
+        modal.hidden = true;
+      }
+    });
+    gameState.activeModal = null;
+
+    if (restoreFocus && lastModalOpener && typeof lastModalOpener.focus === "function") {
+      lastModalOpener.focus({ preventScroll: true });
+      lastModalOpener = null;
+    }
+  }
+
+  function openModal(name, opener, focusTarget) {
+    const modal = getModalElement(name);
+    if (!modal) {
+      return;
+    }
+    closeAllModals(false);
+    lastModalOpener = opener || document.activeElement;
+    modal.hidden = false;
+    gameState.activeModal = name;
+
+    if (focusTarget && typeof focusTarget.focus === "function") {
+      focusTarget.focus({ preventScroll: true });
+    }
+  }
+
   function startGame() {
-    closeHelp();
+    closeAllModals(false);
+    lastModalOpener = null;
     setScreen("game");
     setGameplayActive(true);
     setKeeperPosition("center");
     setStatus("Pick a corner and take the penalty!");
+    playSfx("playStart");
     if (elements.gameContainer) {
       elements.gameContainer.focus({ preventScroll: true });
     }
@@ -238,35 +420,133 @@
   }
 
   function showMenu() {
-    closeHelp();
+    closeAllModals(false);
+    lastModalOpener = null;
     setScreen("menu");
+    playSfx("playClick");
     if (elements.playButton) {
       elements.playButton.focus({ preventScroll: true });
     }
     dispatchGameInput("menu", { zone: gameState.selectedZone });
   }
 
-  function openHelp() {
-    gameState.helpOpen = true;
-    if (elements.helpModal) {
-      elements.helpModal.hidden = false;
+  function openInstructions(opener) {
+    playSfx("playClick");
+    openModal("instructions", opener || elements.instructionsButton, elements.instructionsBackButton);
+  }
+
+  function openSettings(opener) {
+    playSfx("playClick");
+    updateSettingsUI();
+    openModal("settings", opener || elements.settingsButton, elements.settingsDoneButton);
+  }
+
+  function resetExitModalCopy() {
+    if (elements.exitModalTitle) {
+      elements.exitModalTitle.textContent = "Exit Penalty Puzzle?";
     }
-    if (elements.closeHelpButton) {
-      elements.closeHelpButton.focus({ preventScroll: true });
+    if (elements.exitModalMessage) {
+      elements.exitModalMessage.textContent =
+        "You can close the game if supported by your browser or device, or return to the main menu.";
+    }
+    if (elements.exitConfirmButton) {
+      elements.exitConfirmButton.hidden = false;
+    }
+    if (elements.exitBackButton) {
+      elements.exitBackButton.hidden = window.history.length <= 1;
     }
   }
 
-  function closeHelp() {
-    gameState.helpOpen = false;
-    if (elements.helpModal) {
-      elements.helpModal.hidden = true;
+  function openExit(opener) {
+    playSfx("playClick");
+    resetExitModalCopy();
+    openModal("exit", opener || elements.exitButton, elements.exitCancelButton);
+  }
+
+  function confirmExit() {
+    playSfx("playClick");
+    dispatchGameInput("exit", {});
+
+    // Attempt to close window where permitted (PWA / standalone / script-opened tab)
+    try {
+      window.close();
+    } catch (_) {
+      // Ignore browsers that block window.close()
+    }
+
+    // Fallback when running inside a regular browser tab
+    window.setTimeout(() => {
+      if (!window.closed) {
+        if (elements.exitModalTitle) {
+          elements.exitModalTitle.textContent = "Thanks for Playing!";
+        }
+        if (elements.exitModalMessage) {
+          elements.exitModalMessage.textContent =
+            "Your browser prevented automatic closing. Close this tab to exit, or press Return to Menu to keep playing.";
+        }
+        if (elements.exitConfirmButton) {
+          elements.exitConfirmButton.hidden = true;
+        }
+        if (elements.exitCancelButton) {
+          elements.exitCancelButton.focus({ preventScroll: true });
+        }
+      }
+    }, 120);
+  }
+
+  function goBackPage() {
+    playSfx("playClick");
+    if (window.history.length > 1) {
+      window.history.back();
     }
   }
 
   function toggleSound() {
-    gameState.soundEnabled = !gameState.soundEnabled;
-    updateSoundUI();
-    dispatchGameInput("sound", { soundEnabled: gameState.soundEnabled });
+    gameState.settings.soundEnabled = !gameState.settings.soundEnabled;
+    saveSettings();
+    applySettings();
+    if (gameState.settings.soundEnabled) {
+      playSfx("playClick");
+    }
+    dispatchGameInput("sound", { soundEnabled: gameState.settings.soundEnabled });
+  }
+
+  function setVolume(percent) {
+    const parsed = Math.min(100, Math.max(0, Math.round(Number(percent) || 0)));
+    gameState.settings.volume = parsed;
+    if (parsed > 0 && !gameState.settings.soundEnabled) {
+      gameState.settings.soundEnabled = true;
+    }
+    saveSettings();
+    applySettings();
+    dispatchGameInput("volume", { volume: parsed });
+  }
+
+  function setDifficulty(difficulty) {
+    if (!DIFFICULTIES.includes(difficulty)) {
+      return;
+    }
+    gameState.settings.difficulty = difficulty;
+    saveSettings();
+    applySettings();
+    playSfx("playClick");
+    dispatchGameInput("difficulty", { difficulty });
+  }
+
+  function toggleHints() {
+    gameState.settings.showHints = !gameState.settings.showHints;
+    saveSettings();
+    applySettings();
+    playSfx("playClick");
+    dispatchGameInput("hints", { showHints: gameState.settings.showHints });
+  }
+
+  function resetSettings() {
+    gameState.settings = Object.assign({}, DEFAULT_SETTINGS);
+    saveSettings();
+    applySettings();
+    playSfx("playReset");
+    dispatchGameInput("settings-reset", Object.assign({}, gameState.settings));
   }
 
   function dispatchGameInput(action, detail) {
@@ -277,6 +557,7 @@
             action,
             screen: gameState.screen,
             zone: gameState.selectedZone,
+            difficulty: gameState.settings.difficulty,
             input: gameState.primaryInput,
             device: gameState.device,
             orientation: gameState.orientation,
@@ -296,6 +577,7 @@
       setActiveInput(source);
     }
     updateSelectionUI();
+    playSfx("playAim");
     setStatus("Aimed " + zone + ". Ready to shoot!");
     dispatchGameInput("zone", { zone });
   }
@@ -306,10 +588,12 @@
     }
     if (!gameState.selectedZone) {
       setStatus("Pick Left, Center, or Right first.");
+      playSfx("playClick");
       return;
     }
     gameState.attempts += 1;
     updateHud();
+    playSfx("playShoot");
     setStatus(
       "Shot aimed " +
         gameState.selectedZone +
@@ -327,6 +611,7 @@
     gameState.selectedZone = null;
     setKeeperPosition("center");
     updateSelectionUI();
+    playSfx("playReset");
     setStatus("Ready for kickoff. Pick a target zone.");
     dispatchGameInput("reset", { zone: null });
   }
@@ -355,9 +640,14 @@
     document.addEventListener(
       "touchmove",
       (event) => {
-        if (gameState.gameplayActive) {
-          event.preventDefault();
+        if (!gameState.gameplayActive) {
+          return;
         }
+        // Allow scrolling inside open modal dialogs on small screens
+        if (event.target && event.target.closest && event.target.closest(".modal-card")) {
+          return;
+        }
+        event.preventDefault();
       },
       { passive: false }
     );
@@ -365,7 +655,7 @@
     document.addEventListener(
       "wheel",
       (event) => {
-        if (gameState.gameplayActive && !gameState.helpOpen) {
+        if (gameState.gameplayActive && !gameState.activeModal) {
           event.preventDefault();
         }
       },
@@ -377,31 +667,118 @@
     if (elements.playButton) {
       elements.playButton.addEventListener("click", startGame);
     }
+    if (elements.instructionsButton) {
+      elements.instructionsButton.addEventListener("click", () => {
+        openInstructions(elements.instructionsButton);
+      });
+    }
+    if (elements.settingsButton) {
+      elements.settingsButton.addEventListener("click", () => {
+        openSettings(elements.settingsButton);
+      });
+    }
+    if (elements.menuSoundButton) {
+      elements.menuSoundButton.addEventListener("click", toggleSound);
+    }
+    if (elements.exitButton) {
+      elements.exitButton.addEventListener("click", () => {
+        openExit(elements.exitButton);
+      });
+    }
+
+    // HUD Controls
     if (elements.hudHomeButton) {
       elements.hudHomeButton.addEventListener("click", showMenu);
     }
     if (elements.hudMenuButton) {
       elements.hudMenuButton.addEventListener("click", showMenu);
     }
-    if (elements.howToPlayButton) {
-      elements.howToPlayButton.addEventListener("click", openHelp);
-    }
-    if (elements.closeHelpButton) {
-      elements.closeHelpButton.addEventListener("click", closeHelp);
-    }
-    if (elements.helpModal) {
-      elements.helpModal.addEventListener("click", (event) => {
-        if (event.target === elements.helpModal) {
-          closeHelp();
-        }
+    if (elements.hudSettingsButton) {
+      elements.hudSettingsButton.addEventListener("click", () => {
+        openSettings(elements.hudSettingsButton);
       });
     }
     if (elements.hudSoundButton) {
       elements.hudSoundButton.addEventListener("click", toggleSound);
     }
-    if (elements.menuSoundButton) {
-      elements.menuSoundButton.addEventListener("click", toggleSound);
+
+    // Instructions Modal
+    if (elements.instructionsBackButton) {
+      elements.instructionsBackButton.addEventListener("click", () => {
+        playSfx("playClick");
+        closeAllModals(true);
+      });
     }
+    if (elements.instructionsPlayButton) {
+      elements.instructionsPlayButton.addEventListener("click", startGame);
+    }
+
+    // Settings Modal
+    if (elements.settingSoundToggle) {
+      elements.settingSoundToggle.addEventListener("click", toggleSound);
+    }
+    if (elements.settingVolumeRange) {
+      elements.settingVolumeRange.addEventListener("input", (event) => {
+        setVolume(event.target.value);
+      });
+      elements.settingVolumeRange.addEventListener("change", () => {
+        playSfx("playClick");
+      });
+    }
+    if (elements.settingTestSoundButton) {
+      elements.settingTestSoundButton.addEventListener("click", () => {
+        if (!gameState.settings.soundEnabled) {
+          gameState.settings.soundEnabled = true;
+          saveSettings();
+          applySettings();
+        }
+        playSfx("playTest");
+      });
+    }
+    elements.difficultyButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setDifficulty(btn.dataset.difficulty);
+      });
+    });
+    if (elements.settingHintsToggle) {
+      elements.settingHintsToggle.addEventListener("click", toggleHints);
+    }
+    if (elements.settingsResetButton) {
+      elements.settingsResetButton.addEventListener("click", resetSettings);
+    }
+    if (elements.settingsDoneButton) {
+      elements.settingsDoneButton.addEventListener("click", () => {
+        playSfx("playClick");
+        closeAllModals(true);
+      });
+    }
+
+    // Exit Modal
+    if (elements.exitConfirmButton) {
+      elements.exitConfirmButton.addEventListener("click", confirmExit);
+    }
+    if (elements.exitCancelButton) {
+      elements.exitCancelButton.addEventListener("click", () => {
+        playSfx("playClick");
+        closeAllModals(true);
+      });
+    }
+    if (elements.exitBackButton) {
+      elements.exitBackButton.addEventListener("click", goBackPage);
+    }
+
+    // Click backdrop to close any open modal
+    [elements.instructionsModal, elements.settingsModal, elements.exitModal].forEach((modal) => {
+      if (!modal) {
+        return;
+      }
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) {
+          playSfx("playClick");
+          closeAllModals(true);
+        }
+      });
+    });
   }
 
   function bindButtonControls() {
@@ -449,7 +826,7 @@
     }
 
     container.addEventListener("pointerdown", (event) => {
-      if (gameState.screen !== "game" || gameState.helpOpen) {
+      if (gameState.screen !== "game" || gameState.activeModal) {
         return;
       }
       pointerTracker.activeId = event.pointerId;
@@ -498,6 +875,9 @@
     document.addEventListener("keydown", (event) => {
       const targetTag = event.target && event.target.tagName;
       if (targetTag === "INPUT" || targetTag === "TEXTAREA" || targetTag === "SELECT") {
+        if (event.key === "Escape" && gameState.activeModal) {
+          closeAllModals(true);
+        }
         return;
       }
 
@@ -509,9 +889,10 @@
 
       const key = event.key.toLowerCase();
 
-      if (gameState.helpOpen) {
+      if (gameState.activeModal) {
         if (key === "escape") {
-          closeHelp();
+          playSfx("playClick");
+          closeAllModals(true);
         }
         return;
       }
@@ -537,7 +918,11 @@
         }
         triggerShoot("keyboard");
       } else if (key === "escape") {
-        resetSelection("keyboard");
+        if (gameState.selectedZone) {
+          resetSelection("keyboard");
+        } else {
+          showMenu();
+        }
       }
     });
   }
@@ -553,11 +938,11 @@
 
   function initGame() {
     cacheElements();
+    gameState.settings = loadSettings();
     setGameplayActive(true);
     setScreen("menu");
     updateViewportState();
-    updateHud();
-    updateSoundUI();
+    applySettings();
     updateSelectionUI();
 
     bindScrollPrevention();
@@ -574,9 +959,17 @@
     state: gameState,
     startGame,
     showMenu,
-    openHelp,
-    closeHelp,
+    openInstructions,
+    openSettings,
+    openHelp: openInstructions,
+    closeHelp: () => closeAllModals(true),
+    closeModals: () => closeAllModals(true),
+    openExit,
     toggleSound,
+    setVolume,
+    setDifficulty,
+    toggleHints,
+    resetSettings,
     selectZone,
     triggerShoot,
     resetSelection,

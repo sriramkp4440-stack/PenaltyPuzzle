@@ -10,13 +10,22 @@ PenaltyPuzzle/
 ├── css/
 │   └── style.css       # Game styling and layout
 ├── js/
-│   └── main.js         # Core JavaScript entry point
+│   ├── audio.js        # Web Audio sound effects & volume control
+│   └── main.js         # Core UI, menu navigation, settings, and input controller
 ├── assets/
 │   ├── images/         # Sprites, backgrounds, and UI graphics
 │   └── sounds/         # Sound effects and audio clips
 ├── .gitignore          # Ignored local/editor files
 └── README.md           # Project documentation
 ```
+
+## Main Menu & Navigation
+
+- **Start Game:** Enters the live stadium pitch with kickoff sound cue and focus management.
+- **Instructions:** Dedicated modal detailing touch, mouse, and keyboard controls with Back and Start Game actions.
+- **Settings:** Persistent preferences (`localStorage`) for Sound Effects toggle, Master Volume slider with Test Sound button, Difficulty (`Easy` / `Normal` / `Hard`), Key & Zone Hints toggle, and Reset Defaults.
+- **Sound Controls:** Synced across the Main Menu, Settings modal, and gameplay HUD using a lightweight Web Audio synthesizer (`js/audio.js`).
+- **Exit / Return:** HUD home, settings, and menu buttons return cleanly during gameplay (`Esc` clears target or returns to menu). Main Menu **Exit Game** supports window close where permitted and falls back gracefully in regular browser tabs (with optional Go Back when history exists).
 
 ## Game UI Design
 
