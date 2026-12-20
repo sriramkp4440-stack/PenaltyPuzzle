@@ -2,25 +2,104 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#0b1a14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Penalty Puzzle</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body>
-  <div id="app" class="app">
+<body class="gameplay-active">
+  <div id="app" class="app" data-device="desktop" data-orientation="landscape" data-input="mouse">
     <header class="app-header">
-      <h1>Penalty Puzzle</h1>
-      <p class="subtitle">Read the keeper. Pick your spot. Score the winner.</p>
+      <div class="header-title">
+        <h1>Penalty Puzzle</h1>
+        <p class="subtitle">Read the keeper. Pick your spot. Score the winner.</p>
+      </div>
+      <div class="hud-badges" aria-live="polite">
+        <span id="device-badge" class="badge">Desktop · Landscape</span>
+        <span id="input-badge" class="badge badge-muted">Mouse / Keyboard</span>
+      </div>
     </header>
 
-    <main id="game-container" class="game-container" aria-label="Penalty Puzzle game area">
-      <div class="pitch-placeholder">
-        <p id="status-message">Ready for kickoff.</p>
-      </div>
-    </main>
+    <div class="play-layout">
+      <main
+        id="game-container"
+        class="game-container"
+        tabindex="0"
+        role="region"
+        aria-label="Penalty Puzzle game area"
+      >
+        <div class="pitch-placeholder">
+          <p id="status-message" aria-live="polite">Ready for kickoff. Select a target zone.</p>
+          <p id="selection-indicator" class="selection-indicator">Target: None</p>
+        </div>
+      </main>
+
+      <section class="controls-panel" aria-label="Shot controls">
+        <div class="zone-controls" role="group" aria-label="Target zones">
+          <button
+            type="button"
+            class="control-btn zone-btn"
+            data-action="zone"
+            data-zone="left"
+            aria-pressed="false"
+          >
+            <span class="btn-label">Left</span>
+            <span class="key-hint">A / ←</span>
+          </button>
+          <button
+            type="button"
+            class="control-btn zone-btn"
+            data-action="zone"
+            data-zone="center"
+            aria-pressed="false"
+          >
+            <span class="btn-label">Center</span>
+            <span class="key-hint">W / ↑</span>
+          </button>
+          <button
+            type="button"
+            class="control-btn zone-btn"
+            data-action="zone"
+            data-zone="right"
+            aria-pressed="false"
+          >
+            <span class="btn-label">Right</span>
+            <span class="key-hint">D / →</span>
+          </button>
+        </div>
+
+        <div class="primary-controls">
+          <button
+            type="button"
+            id="shoot-btn"
+            class="control-btn primary-btn"
+            data-action="shoot"
+          >
+            <span class="btn-label">Shoot</span>
+            <span class="key-hint">Space / Enter</span>
+          </button>
+          <button
+            type="button"
+            id="reset-btn"
+            class="control-btn secondary-btn"
+            data-action="reset"
+          >
+            <span class="btn-label">Reset</span>
+            <span class="key-hint">Esc</span>
+          </button>
+        </div>
+      </section>
+    </div>
 
     <footer class="app-footer">
-      <span>Penalty Puzzle</span>
+      <span class="footer-desktop-hint">Mouse or Arrow/WASD keys to aim · Space/Enter to shoot · Esc to reset</span>
+      <span class="footer-touch-hint">Tap or swipe the pitch, or use the buttons below</span>
     </footer>
   </div>
 
