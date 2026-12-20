@@ -42,6 +42,9 @@
     misses: 0,
     failedShots: 0,
     attempts: 0,
+    chancesRemaining: 3,
+    maxChances: 3,
+    bonusTimeRemaining: 30,
     streak: 0,
     selectedZone: null,
     keeperPosition: "center",
@@ -56,6 +59,7 @@
   let goalkeeper = null;
   let scoring = null;
   let levelModalTimerId = null;
+  let bonusTimerIntervalId = null;
   let holdTimerId = null;
   let holdActive = false;
   let suppressNextShootClick = false;
@@ -133,11 +137,12 @@
     elements.hudLevel = document.getElementById("hud-level");
     elements.hudScore = document.getElementById("hud-score");
     elements.hudGoals = document.getElementById("hud-goals");
+    elements.hudChances = document.getElementById("hud-chances");
     elements.hudFailed = document.getElementById("hud-failed");
-    elements.hudAttempts = document.getElementById("hud-attempts");
     elements.hudDifficulty = document.getElementById("hud-difficulty");
     elements.levelObjective = document.getElementById("level-objective");
     elements.shotPips = document.getElementById("shot-pips");
+    elements.bonusTimer = document.getElementById("bonus-timer");
     elements.streakBadge = document.getElementById("streak-badge");
     elements.scorePopup = document.getElementById("score-popup");
     elements.outcomeBanner = document.getElementById("outcome-banner");
@@ -180,10 +185,13 @@
     elements.levelModalBadge = document.getElementById("level-modal-badge");
     elements.levelModalTitle = document.getElementById("level-modal-title");
     elements.levelModalSubtitle = document.getElementById("level-modal-subtitle");
+    elements.summaryGoalsLabel = document.getElementById("summary-goals-label");
     elements.summaryGoals = document.getElementById("summary-goals");
-    elements.summaryFailed = document.getElementById("summary-failed");
+    elements.summaryChancesLabel = document.getElementById("summary-chances-label");
+    elements.summaryChances = document.getElementById("summary-chances");
+    elements.summaryTimeLabel = document.getElementById("summary-time-label");
+    elements.summaryTime = document.getElementById("summary-time");
     elements.summaryAccuracy = document.getElementById("summary-accuracy");
-    elements.summaryBonus = document.getElementById("summary-bonus");
     elements.summaryScore = document.getElementById("summary-score");
     elements.summaryBest = document.getElementById("summary-best");
     elements.levelPrimaryButton = document.getElementById("level-primary-btn");
@@ -348,7 +356,49 @@
     gameState.misses = scoring.state.misses;
     gameState.failedShots = scoring.state.failedShots;
     gameState.attempts = scoring.state.attempts;
+    gameState.chancesRemaining = scoring.state.chancesRemaining;
+    gameState.maxChances = scoring.state.maxChances;
+    gameState.bonusTimeRemaining = scoring.state.bonusTimeRemaining;
     gameState.streak = scoring.state.streak;
+  }
+
+  function updateBonusTimerUI() {
+    if (!elements.bonusTimer || !scoring) {
+      return;
+    }
+    const secs = Math.max(0, Math.ceil(scoring.state.bonusTimeRemaining));
+    elements.bonusTimer.textContent = secs + "s";
+    elements.bonusTimer.classList.toggle("is-low", secs > 0 && secs <= 10);
+    elements.bonusTimer.classList.toggle("is-expired", secs <= 0);
+  }
+
+  function stopBonusTimer() {
+    if (bonusTimerIntervalId !== null) {
+      window.clearInterval(bonusTimerIntervalId);
+      bonusTimerIntervalId = null;
+    }
+  }
+
+  function startBonusTimer() {
+    if (bonusTimerIntervalId !== null || !scoring) {
+      return;
+    }
+    bonusTimerIntervalId = window.setInterval(() => {
+      if (
+        gameState.screen !== "game" ||
+        gameState.activeModal ||
+        !scoring ||
+        scoring.state.levelStatus !== "playing"
+      ) {
+        return;
+      }
+      scoring.tickBonusTime(1);
+      syncStateFromScoring();
+      updateBonusTimerUI();
+      if (scoring.state.bonusTimeRemaining <= 0) {
+        stopBonusTimer();
+      }
+    }, 1000);
   }
 
   function pulseElement(el) {
@@ -375,16 +425,16 @@
     if (!elements.shotPips || !scoring) {
       return;
     }
-    const cfg = scoring.getLevelConfig();
-    const history = scoring.state.levelHistory;
+    const total = scoring.state.maxChances;
+    const remaining = scoring.state.chancesRemaining;
     elements.shotPips.innerHTML = "";
-    for (let i = 0; i < cfg.maxAttempts; i += 1) {
+    for (let i = 0; i < total; i += 1) {
       const pip = document.createElement("span");
-      const entry = history[i];
-      pip.className = "shot-pip" + (entry ? " pip-" + entry : "");
+      const isLost = i >= remaining;
+      pip.className = "shot-pip" + (isLost ? " pip-lost" : "");
       pip.setAttribute(
         "aria-label",
-        entry ? "Shot " + (i + 1) + ": " + entry : "Shot " + (i + 1) + ": pending"
+        isLost ? "Chance " + (i + 1) + ": used" : "Chance " + (i + 1) + ": remaining"
       );
       elements.shotPips.appendChild(pip);
     }
@@ -397,7 +447,7 @@
     const cfg = scoring.getLevelConfig();
     if (elements.levelObjective) {
       elements.levelObjective.textContent =
-        "LVL " + cfg.level + " · " + scoring.state.levelGoals + "/" + cfg.targetGoals + " Goals";
+        "LVL " + cfg.level + " · " + scoring.state.levelGoals + "/" + cfg.targetGoals;
     }
     if (elements.streakBadge) {
       const showStreak = scoring.state.streak >= 2;
@@ -406,6 +456,7 @@
         elements.streakBadge.textContent = "Streak x" + scoring.state.streak;
       }
     }
+    updateBonusTimerUI();
     renderShotPips();
   }
 
@@ -420,11 +471,13 @@
     if (elements.hudGoals) {
       elements.hudGoals.textContent = String(gameState.goals);
     }
+    if (elements.hudChances) {
+      elements.hudChances.textContent =
+        gameState.chancesRemaining + "/" + gameState.maxChances;
+      elements.hudChances.classList.toggle("is-danger", gameState.chancesRemaining <= 1);
+    }
     if (elements.hudFailed) {
       elements.hudFailed.textContent = String(gameState.failedShots);
-    }
-    if (elements.hudAttempts) {
-      elements.hudAttempts.textContent = String(gameState.attempts);
     }
     if (elements.hudDifficulty) {
       elements.hudDifficulty.textContent = formatLabel(gameState.settings.difficulty);
@@ -446,6 +499,7 @@
     if (!elements.levelModal || !scoring) {
       return;
     }
+    stopBonusTimer();
     const isComplete = levelResult.status === "complete";
     const cfg = levelResult.config;
 
@@ -456,29 +510,43 @@
         ? scoring.state.newHighScore
           ? "Level Clear · New Best!"
           : "Level Clear"
-        : "Level Failed";
+        : "Out of Chances · Game Over";
     }
     if (elements.levelModalTitle) {
       elements.levelModalTitle.textContent = isComplete
         ? "Level " + cfg.level + " Complete!"
-        : "Level " + cfg.level + " Failed";
+        : "All 3 Chances Failed";
     }
     if (elements.levelModalSubtitle) {
       elements.levelModalSubtitle.textContent = isComplete
-        ? cfg.name + " cleared! +" + levelResult.levelBonus + " bonus points."
-        : "Needed " + cfg.targetGoals + " goals in " + cfg.maxAttempts + " shots (" + cfg.name + ").";
+        ? cfg.name + " cleared! +" + levelResult.levelBonus + " bonus (incl. +" + levelResult.timeBonus + " time bonus)."
+        : "Progress and bonus time reset. Restart from Level 1 to try again!";
+    }
+    if (elements.summaryGoalsLabel) {
+      elements.summaryGoalsLabel.textContent = isComplete ? "Goals" : "Reached";
     }
     if (elements.summaryGoals) {
-      elements.summaryGoals.textContent = scoring.state.levelGoals + "/" + cfg.targetGoals;
+      elements.summaryGoals.textContent = isComplete
+        ? scoring.state.levelGoals + "/" + cfg.targetGoals
+        : "LVL " + cfg.level;
     }
-    if (elements.summaryFailed) {
-      elements.summaryFailed.textContent = String(scoring.state.levelFailed);
+    if (elements.summaryChancesLabel) {
+      elements.summaryChancesLabel.textContent = isComplete ? "Chances Left" : "Chances";
+    }
+    if (elements.summaryChances) {
+      elements.summaryChances.textContent =
+        scoring.state.chancesRemaining + "/" + scoring.state.maxChances;
+    }
+    if (elements.summaryTimeLabel) {
+      elements.summaryTimeLabel.textContent = isComplete ? "Time Bonus" : "Bonus Time";
+    }
+    if (elements.summaryTime) {
+      elements.summaryTime.textContent = isComplete
+        ? "+" + levelResult.timeBonus
+        : "Reset";
     }
     if (elements.summaryAccuracy) {
       elements.summaryAccuracy.textContent = scoring.getAccuracy() + "%";
-    }
-    if (elements.summaryBonus) {
-      elements.summaryBonus.textContent = isComplete ? "+" + levelResult.levelBonus : "+0";
     }
     if (elements.summaryScore) {
       elements.summaryScore.textContent = String(scoring.state.score);
@@ -487,10 +555,11 @@
       elements.summaryBest.textContent = String(scoring.state.highScore);
     }
     if (elements.levelPrimaryButton) {
-      elements.levelPrimaryButton.textContent = isComplete ? "Next Level" : "Retry Level";
+      elements.levelPrimaryButton.textContent = isComplete ? "Next Level" : "Restart from Level 1";
     }
     if (elements.levelSecondaryButton) {
-      elements.levelSecondaryButton.textContent = isComplete ? "Replay Level" : "Restart Match";
+      elements.levelSecondaryButton.hidden = !isComplete;
+      elements.levelSecondaryButton.textContent = "Replay Level";
     }
 
     openModal("level", elements.gameContainer, elements.levelPrimaryButton);
@@ -498,6 +567,7 @@
 
   function advanceFromLevelModal(actionType) {
     cancelLevelModalTimer();
+    stopBonusTimer();
     hideOutcomeBanner();
     closeAllModals(false);
     if (!scoring) {
@@ -507,10 +577,14 @@
     const mode = elements.levelModal ? elements.levelModal.dataset.mode : "complete";
     let cfg;
     if (actionType === "primary") {
-      cfg = mode === "complete" ? scoring.nextLevel() : scoring.replayLevel();
+      // Complete -> Next Level | Failed (all 3 chances used) -> Restart from Level 1
+      cfg = mode === "complete" ? scoring.nextLevel() : scoring.resetMatch();
     } else if (actionType === "secondary") {
       cfg = mode === "complete" ? scoring.replayLevel() : scoring.resetMatch();
     } else {
+      if (mode !== "complete") {
+        scoring.resetMatch();
+      }
       showMenu();
       return;
     }
@@ -524,6 +598,7 @@
     gameState.selectedZone = null;
     updateSelectionUI();
     updateHud();
+    startBonusTimer();
     playSfx("playStart");
     setStatus(
       "Level " +
@@ -532,9 +607,11 @@
         cfg.name +
         "): Score " +
         cfg.targetGoals +
-        " in " +
-        cfg.maxAttempts +
-        " shots!"
+        " goals · " +
+        cfg.maxChances +
+        " chances · " +
+        cfg.bonusTime +
+        "s bonus!"
     );
     if (elements.gameContainer) {
       elements.gameContainer.focus({ preventScroll: true });
@@ -733,8 +810,10 @@
     setScreen("game");
     setGameplayActive(true);
     hideOutcomeBanner();
-    if (scoring && scoring.state.levelStatus !== "playing") {
-      scoring.replayLevel();
+    if (scoring && scoring.state.levelStatus === "failed") {
+      scoring.resetMatch();
+    } else if (scoring && scoring.state.levelStatus === "complete") {
+      scoring.nextLevel();
     }
     if (goalkeeper) {
       goalkeeper.setDifficulty(gameState.settings.difficulty);
@@ -749,6 +828,7 @@
       });
     }
     updateHud();
+    startBonusTimer();
     if (scoring) {
       const cfg = scoring.getLevelConfig();
       setStatus(
@@ -758,9 +838,9 @@
           cfg.name +
           "): Score " +
           cfg.targetGoals +
-          " in " +
-          cfg.maxAttempts +
-          " shots!"
+          " goals · " +
+          scoring.state.chancesRemaining +
+          " chances left!"
       );
     } else {
       setStatus("Aim on the goal or swipe up from the ball to shoot!");
@@ -774,6 +854,7 @@
 
   function showMenu() {
     cancelLevelModalTimer();
+    stopBonusTimer();
     closeAllModals(false);
     lastModalOpener = null;
     clearShootChargeState();
@@ -1635,26 +1716,34 @@
         }
 
         updateHud();
-        pulseElement(elements.hudAttempts);
 
         if (record.outcome === "miss") {
           pulseElement(elements.hudFailed);
+          pulseElement(elements.hudChances);
           playSfx("playPost");
           const label = record.missType === "crossbar" ? "CROSSBAR!" : "OFF THE POST!";
-          showOutcomeBanner("miss", label, "Shot failed — try easing power");
+          const chanceMsg =
+            record.chancesRemaining === 0
+              ? "No chances left — restarting from Level 1!"
+              : record.chancesRemaining === 1
+                ? "1 chance left!"
+                : record.chancesRemaining + " chances left";
+          showOutcomeBanner("miss", label, chanceMsg);
           showScorePopup(label, "miss");
-          setStatus(label + " Failed shot recorded.");
+          setStatus(label + " " + chanceMsg);
         } else if (record.outcome === "save") {
           pulseElement(elements.hudFailed);
+          pulseElement(elements.hudChances);
           playSfx("playSave");
-          const speedLabel = goalkeeper ? goalkeeper.getProfile().label : "Medium";
-          showOutcomeBanner(
-            "save",
-            "SAVED!",
-            "Keeper dove " + (collisionResult.keeperDirection || "center") + " (" + speedLabel + ")"
-          );
+          const chanceMsg =
+            record.chancesRemaining === 0
+              ? "No chances left — restarting from Level 1!"
+              : record.chancesRemaining === 1
+                ? "1 chance left!"
+                : record.chancesRemaining + " chances left";
+          showOutcomeBanner("save", "SAVED!", chanceMsg);
           showScorePopup("SAVED", "save");
-          setStatus("Saved! Failed shot recorded.");
+          setStatus("Saved! " + chanceMsg);
         } else {
           pulseElement(elements.hudScore);
           pulseElement(elements.hudGoals);
@@ -1672,6 +1761,8 @@
           highScore: gameState.highScore,
           goals: gameState.goals,
           failedShots: gameState.failedShots,
+          chancesRemaining: gameState.chancesRemaining,
+          bonusTimeRemaining: gameState.bonusTimeRemaining,
           saves: gameState.saves,
           misses: gameState.misses,
           streak: gameState.streak,
@@ -1680,6 +1771,7 @@
         });
 
         if (record.levelResult.status !== "playing") {
+          stopBonusTimer();
           cancelLevelModalTimer();
           levelModalTimerId = window.setTimeout(() => {
             levelModalTimerId = null;
@@ -1745,6 +1837,8 @@
       return scoring;
     },
     resetMatch: () => {
+      stopBonusTimer();
+      cancelLevelModalTimer();
       if (scoring) {
         scoring.resetMatch();
       }
@@ -1757,6 +1851,9 @@
       gameState.selectedZone = null;
       updateSelectionUI();
       updateHud();
+      if (gameState.screen === "game") {
+        startBonusTimer();
+      }
     },
     startGame,
     showMenu,

@@ -22,6 +22,13 @@ PenaltyPuzzle/
 └── README.md           # Project documentation
 ```
 
+## Three-Chance System & Bonus Timer
+
+- **Three attempts per level:** Every level starts with `3` chances displayed as glowing tokens on the pitch strip and `3/3` in the HUD.
+- **Chance deduction:** Every unsuccessful shot (save or crossbar/post miss) deducts 1 chance; goals keep your remaining chances intact.
+- **Bonus timer:** Each level counts down a bonus timer (`30s` on Level 1, tightening on higher levels), pausing automatically inside menus/modals and awarding `+10` points per remaining second on level clear.
+- **Level progression & reset on failure:** Clearing the goal target advances to the next level with fresh chances and bonus time. Failing all three chances resets level progress, score, streaks, and bonus time and restarts from **Level 1**.
+
 ## Scoring & Level System
 
 - **Goal & failed-shot detection:** Distinguishes clean goals, goalkeeper saves, and crossbar/post grazes (failed shots), triggering dedicated audio cues (`playGoal`, `playSave`, `playPost`).
