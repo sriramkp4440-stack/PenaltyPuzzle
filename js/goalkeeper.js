@@ -81,6 +81,7 @@
       normY: 0.58,       // current center Y inside .goal-zones (0..1)
       patrolPhase: 0,
       isDiving: false,
+      isPaused: false,
       diveStartX: 0.5,
       diveStartY: 0.58,
       diveTargetX: 0.5,
@@ -330,6 +331,11 @@
       const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
       state.lastFrameTime = now;
 
+      if (state.isPaused) {
+        rafId = window.requestAnimationFrame(updateFrame);
+        return;
+      }
+
       const profile = getProfile();
       const prefersReducedMotion =
         window.matchMedia &&
@@ -380,6 +386,15 @@
       rafId = window.requestAnimationFrame(updateFrame);
     }
 
+    function setPaused(paused) {
+      const next = Boolean(paused);
+      state.isPaused = next;
+      state.lastFrameTime = performance.now();
+      if (els.keeper) {
+        els.keeper.dataset.paused = String(next);
+      }
+    }
+
     function stopLoop() {
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
@@ -402,6 +417,7 @@
       getHitbox,
       getProfile,
       reset,
+      setPaused,
       startLoop,
       stopLoop,
     };

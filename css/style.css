@@ -540,6 +540,62 @@ body.gameplay-active {
   opacity: 0.82;
 }
 
+.hud-pause-btn {
+  position: relative;
+}
+
+.pause-count-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent-gold);
+  color: var(--accent-gold-text);
+  border: 1.5px solid #07141c;
+  font-size: 0.64rem;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-pause-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.65);
+  box-shadow: none;
+}
+
+.hud-pause-btn:disabled .pause-count-badge {
+  background: #64748b;
+  color: #f1f5f9;
+}
+
+.goalkeeper[data-paused="true"] .keeper-svg {
+  animation-play-state: paused;
+}
+
+.pause-badge {
+  align-self: center;
+  padding: 0.24rem 0.78rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid #38bdf8;
+  color: #7dd3fc;
+}
+
+.summary-cyan {
+  color: #7dd3fc;
+}
+
 /* =========================================================
    Main Gameplay Layout & Perspective Pitch
    ========================================================= */
@@ -2518,9 +2574,13 @@ body.gameplay-active {
     display: none;
   }
 
+  .hud-actions {
+    gap: 0.28rem;
+  }
+
   .hud-icon-btn {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
   }
 }
 

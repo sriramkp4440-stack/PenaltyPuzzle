@@ -7,6 +7,7 @@
 
   const ZONES = ["left", "center", "right"];
   const DIFFICULTIES = ["easy", "normal", "hard"];
+  const MAX_PAUSES = 5;
   const SETTINGS_STORAGE_KEY = "penalty_puzzle_settings_v1";
   const SWIPE_THRESHOLD_PX = 28;
   const SWIPE_SHOOT_DY_PX = 44;
@@ -32,6 +33,9 @@
     gameplayActive: true,
     screen: "menu",
     activeModal: null,
+    isPaused: false,
+    pausesUsed: 0,
+    pausesRemaining: MAX_PAUSES,
     soundEnabled: DEFAULT_SETTINGS.soundEnabled,
     settings: Object.assign({}, DEFAULT_SETTINGS),
     level: 1,
@@ -152,6 +156,8 @@
     elements.outcomeTitle = document.getElementById("outcome-title");
     elements.outcomeSubtitle = document.getElementById("outcome-subtitle");
     elements.hudHomeButton = document.getElementById("hud-home-btn");
+    elements.hudPauseButton = document.getElementById("hud-pause-btn");
+    elements.pauseCountBadge = document.getElementById("pause-count-badge");
     elements.hudMenuButton = document.getElementById("hud-menu-btn");
     elements.hudSettingsButton = document.getElementById("hud-settings-btn");
     elements.hudSoundButton = document.getElementById("hud-sound-btn");
@@ -183,6 +189,14 @@
     elements.exitConfirmButton = document.getElementById("exit-confirm-btn");
     elements.exitCancelButton = document.getElementById("exit-cancel-btn");
     elements.exitBackButton = document.getElementById("exit-back-btn");
+
+    elements.pauseModal = document.getElementById("pause-modal");
+    elements.pauseRemainingText = document.getElementById("pause-remaining-text");
+    elements.pauseLevel = document.getElementById("pause-level");
+    elements.pauseScore = document.getElementById("pause-score");
+    elements.pauseTime = document.getElementById("pause-time");
+    elements.resumeButton = document.getElementById("resume-btn");
+    elements.pauseMenuButton = document.getElementById("pause-menu-btn");
 
     elements.levelModal = document.getElementById("level-modal");
     elements.levelModalBadge = document.getElementById("level-modal-badge");
@@ -604,6 +618,123 @@
     renderShotPips();
   }
 
+  function updatePauseUI() {
+    const remaining = Math.max(0, gameState.pausesRemaining);
+    if (elements.pauseCountBadge) {
+      elements.pauseCountBadge.textContent = String(remaining);
+    }
+    if (elements.hudPauseButton) {
+      const exhausted = remaining <= 0;
+      elements.hudPauseButton.disabled = exhausted;
+      elements.hudPauseButton.setAttribute("aria-disabled", String(exhausted));
+      elements.hudPauseButton.setAttribute(
+        "aria-label",
+        exhausted
+          ? "Pause disabled (0 of " + MAX_PAUSES + " pauses left)"
+          : "Pause game (" + remaining + " of " + MAX_PAUSES + " pauses left)"
+      );
+      elements.hudPauseButton.setAttribute(
+        "title",
+        exhausted
+          ? "No pauses remaining (0/" + MAX_PAUSES + ")"
+          : "Pause (P) · " + remaining + " left"
+      );
+    }
+  }
+
+  function resetPauseLimit() {
+    gameState.pausesUsed = 0;
+    gameState.pausesRemaining = MAX_PAUSES;
+    gameState.isPaused = false;
+    setWorldPaused(false);
+    updatePauseUI();
+  }
+
+  function setWorldPaused(paused) {
+    if (goalkeeper && typeof goalkeeper.setPaused === "function") {
+      goalkeeper.setPaused(paused);
+    }
+    if (challenges && typeof challenges.setPaused === "function") {
+      challenges.setPaused(paused);
+    }
+  }
+
+  function pauseGame() {
+    if (
+      gameState.screen !== "game" ||
+      gameState.activeModal ||
+      gameState.isPaused ||
+      !scoring ||
+      scoring.state.levelStatus !== "playing"
+    ) {
+      return false;
+    }
+    if (football && football.state.isShooting) {
+      setStatus("Wait for the shot to finish before pausing.");
+      return false;
+    }
+    if (gameState.pausesRemaining <= 0) {
+      playSfx("playClick");
+      setStatus("No pauses remaining (0/" + MAX_PAUSES + ").");
+      updatePauseUI();
+      return false;
+    }
+
+    clearShootChargeState();
+    gameState.pausesUsed += 1;
+    gameState.pausesRemaining = Math.max(0, MAX_PAUSES - gameState.pausesUsed);
+    gameState.isPaused = true;
+
+    stopBonusTimer();
+    setWorldPaused(true);
+    updatePauseUI();
+
+    if (elements.pauseRemainingText) {
+      elements.pauseRemainingText.textContent =
+        gameState.pausesRemaining === 0
+          ? "This was your final pause (0 of " + MAX_PAUSES + " remaining)."
+          : gameState.pausesRemaining + " of " + MAX_PAUSES + " pauses remaining this session.";
+    }
+    if (elements.pauseLevel) {
+      elements.pauseLevel.textContent = String(gameState.level);
+    }
+    if (elements.pauseScore) {
+      elements.pauseScore.textContent = String(gameState.score);
+    }
+    if (elements.pauseTime) {
+      elements.pauseTime.textContent = levelTimer
+        ? levelTimer.getState().formatted
+        : formatClock(gameState.bonusTimeRemaining);
+    }
+
+    playSfx("playClick");
+    openModal("pause", elements.hudPauseButton, elements.resumeButton);
+    dispatchGameInput("pause", {
+      pausesUsed: gameState.pausesUsed,
+      pausesRemaining: gameState.pausesRemaining,
+    });
+    return true;
+  }
+
+  function resumeGame() {
+    if (!gameState.isPaused && gameState.activeModal !== "pause") {
+      return false;
+    }
+    gameState.isPaused = false;
+    setWorldPaused(false);
+    playSfx("playClick");
+    closeAllModals(true);
+    updatePauseUI();
+    if (elements.gameContainer) {
+      elements.gameContainer.focus({ preventScroll: true });
+    }
+    dispatchGameInput("resume", {
+      pausesUsed: gameState.pausesUsed,
+      pausesRemaining: gameState.pausesRemaining,
+    });
+    return true;
+  }
+
   function updateHud() {
     syncStateFromScoring();
     if (elements.hudLevel) {
@@ -634,6 +765,7 @@
     if (elements.menuHighscoreInfo) {
       elements.menuHighscoreInfo.textContent = "Best: " + gameState.highScore;
     }
+    updatePauseUI();
     updateLevelProgressUI();
   }
 
@@ -886,12 +1018,23 @@
     let cfg;
     if (actionType === "primary") {
       // Complete -> Next Level | Failed (all 3 chances used) -> Restart from Level 1
-      cfg = mode === "complete" ? scoring.nextLevel() : scoring.resetMatch();
+      if (mode === "complete") {
+        cfg = scoring.nextLevel();
+      } else {
+        cfg = scoring.resetMatch();
+        resetPauseLimit();
+      }
     } else if (actionType === "secondary") {
-      cfg = mode === "complete" ? scoring.replayLevel() : scoring.resetMatch();
+      if (mode === "complete") {
+        cfg = scoring.replayLevel();
+      } else {
+        cfg = scoring.resetMatch();
+        resetPauseLimit();
+      }
     } else {
       if (mode !== "complete") {
         scoring.resetMatch();
+        resetPauseLimit();
       }
       showMenu();
       return;
@@ -1064,6 +1207,9 @@
     if (name === "victory") {
       return elements.victoryModal;
     }
+    if (name === "pause") {
+      return elements.pauseModal;
+    }
     return null;
   }
 
@@ -1075,6 +1221,7 @@
       elements.levelModal,
       elements.levelIntroModal,
       elements.victoryModal,
+      elements.pauseModal,
     ].forEach((modal) => {
       if (modal) {
         modal.hidden = true;
@@ -1124,6 +1271,7 @@
     hideOutcomeBanner();
     if (scoring && (scoring.state.levelStatus === "failed" || scoring.state.levelStatus === "victory")) {
       scoring.resetMatch();
+      resetPauseLimit();
       resetBonusTimer(scoring.getLevelDurationSeconds());
     } else if (scoring && scoring.state.levelStatus === "complete") {
       scoring.nextLevel();
@@ -1131,6 +1279,8 @@
     } else if (scoring && scoring.state.levelAttempts === 0) {
       resetBonusTimer(scoring.getLevelDurationSeconds());
     }
+    gameState.isPaused = false;
+    setWorldPaused(false);
     const activeCfg = scoring ? scoring.getLevelConfig() : null;
     if (goalkeeper) {
       goalkeeper.setDifficulty(gameState.settings.difficulty);
@@ -1161,6 +1311,8 @@
   function showMenu() {
     cancelLevelModalTimer();
     stopBonusTimer();
+    gameState.isPaused = false;
+    setWorldPaused(false);
     closeAllModals(false);
     lastModalOpener = null;
     clearShootChargeState();
@@ -1486,8 +1638,17 @@
     if (elements.hudHomeButton) {
       elements.hudHomeButton.addEventListener("click", showMenu);
     }
+    if (elements.hudPauseButton) {
+      elements.hudPauseButton.addEventListener("click", pauseGame);
+    }
     if (elements.hudMenuButton) {
       elements.hudMenuButton.addEventListener("click", showMenu);
+    }
+    if (elements.resumeButton) {
+      elements.resumeButton.addEventListener("click", resumeGame);
+    }
+    if (elements.pauseMenuButton) {
+      elements.pauseMenuButton.addEventListener("click", showMenu);
     }
     if (elements.hudSettingsButton) {
       elements.hudSettingsButton.addEventListener("click", () => {
@@ -1593,6 +1754,7 @@
         closeAllModals(false);
         if (scoring) {
           scoring.resetMatch();
+          resetPauseLimit();
           resetBonusTimer(scoring.getLevelDurationSeconds());
           const cfg = scoring.getLevelConfig();
           if (football) {
@@ -1891,6 +2053,10 @@
       const key = event.key.toLowerCase();
 
       if (gameState.activeModal) {
+        if (gameState.activeModal === "pause" && (key === "escape" || key === "p")) {
+          resumeGame();
+          return;
+        }
         if (gameState.activeModal === "intro" && (key === "enter" || key === " ") && targetTag !== "BUTTON") {
           beginActiveLevel();
           return;
@@ -1915,7 +2081,9 @@
         return;
       }
 
-      if (key === "arrowleft" || key === "a") {
+      if (key === "p") {
+        pauseGame();
+      } else if (key === "arrowleft" || key === "a") {
         selectZone("left", "keyboard");
       } else if (key === "arrowup" || key === "w") {
         selectZone("center", "keyboard");
@@ -2250,9 +2418,12 @@
     get timer() {
       return levelTimer;
     },
+    pauseGame,
+    resumeGame,
     resetMatch: () => {
       haltBonusTimer();
       cancelLevelModalTimer();
+      resetPauseLimit();
       if (scoring) {
         scoring.resetMatch();
         resetBonusTimer(scoring.getLevelDurationSeconds());

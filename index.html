@@ -108,6 +108,19 @@
         </div>
         <button
           type="button"
+          id="hud-pause-btn"
+          class="hud-icon-btn hud-pause-btn"
+          data-action="pause"
+          aria-label="Pause game (5 pauses left)"
+          title="Pause (P) · 5 left"
+        >
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z" fill="currentColor" />
+          </svg>
+          <span id="pause-count-badge" class="pause-count-badge">5</span>
+        </button>
+        <button
+          type="button"
           id="hud-sound-btn"
           class="hud-icon-btn"
           data-action="sound"
@@ -933,6 +946,54 @@
           <button
             type="button"
             id="victory-menu-btn"
+            class="menu-btn menu-btn-secondary modal-btn"
+          >
+            Main Menu
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal (Max 5 Pauses per Session) -->
+    <div
+      id="pause-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pause-modal-title"
+      hidden
+    >
+      <div class="modal-card modal-card-compact">
+        <span id="pause-badge" class="pause-badge">Game Paused</span>
+        <h2 id="pause-modal-title">Match Paused</h2>
+        <p id="pause-remaining-text" class="modal-message">4 of 5 pauses remaining this session.</p>
+
+        <div class="summary-grid pause-snapshot">
+          <div class="summary-stat">
+            <span class="summary-label">Level</span>
+            <span id="pause-level" class="summary-value">1</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Score</span>
+            <span id="pause-score" class="summary-value summary-gold">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Time Left</span>
+            <span id="pause-time" class="summary-value summary-cyan">3:00</span>
+          </div>
+        </div>
+
+        <div class="modal-actions modal-actions-stack">
+          <button
+            type="button"
+            id="resume-btn"
+            class="menu-btn menu-btn-primary modal-btn"
+          >
+            Resume Game
+          </button>
+          <button
+            type="button"
+            id="pause-menu-btn"
             class="menu-btn menu-btn-secondary modal-btn"
           >
             Main Menu

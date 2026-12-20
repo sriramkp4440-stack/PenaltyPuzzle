@@ -24,6 +24,13 @@ PenaltyPuzzle/
 └── README.md           # Project documentation
 ```
 
+## Pause System (5-Pause Limit)
+
+- **Five pauses per session:** Maximum `5` pauses across a game session, displayed directly on the HUD **Pause** button (`5` → `0`) and inside the **Pause** modal.
+- **Pause & Resume:** Accessible via the HUD **Pause** button or **`P`** key (`Resume` button, `P`, or `Esc` to resume).
+- **Full freeze & state preservation:** Freezes the countdown timer, goalkeeper motion, and moving blockers while preserving level, score, chances, aim, power, streak, and remaining time.
+- **Auto-disable:** After all `5` pauses are used, the Pause button disables until a new game session starts (`Restart from Level 1` / `Play Again`).
+
 ## Continuous Cumulative Bonus System
 
 - **Base time:** `3:00` (`180s`) per level.

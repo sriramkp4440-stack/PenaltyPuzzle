@@ -15,6 +15,7 @@
     const state = {
       level: 1,
       config: null,
+      isPaused: false,
       blockers: [], // { id, x, y, width, height, minX, maxX, speed, dir, phase, el }
       lastFrameTime: 0,
     };
@@ -167,6 +168,11 @@
       const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
       state.lastFrameTime = now;
 
+      if (state.isPaused) {
+        rafId = window.requestAnimationFrame(updateFrame);
+        return;
+      }
+
       const prefersReducedMotion =
         window.matchMedia &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -199,6 +205,11 @@
       rafId = window.requestAnimationFrame(updateFrame);
     }
 
+    function setPaused(paused) {
+      state.isPaused = Boolean(paused);
+      state.lastFrameTime = performance.now();
+    }
+
     function stopLoop() {
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
@@ -219,6 +230,7 @@
       randomizePositions,
       checkCollision,
       reset,
+      setPaused,
       startLoop,
       stopLoop,
     };
