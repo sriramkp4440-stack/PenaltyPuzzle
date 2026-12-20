@@ -197,6 +197,29 @@
     elements.levelPrimaryButton = document.getElementById("level-primary-btn");
     elements.levelSecondaryButton = document.getElementById("level-secondary-btn");
     elements.levelMenuButton = document.getElementById("level-menu-btn");
+    elements.campaignStageLabel = document.getElementById("campaign-stage-label");
+    elements.campaignDots = document.getElementById("campaign-dots");
+    elements.modalCampaignDots = document.getElementById("modal-campaign-dots");
+
+    elements.levelIntroModal = document.getElementById("level-intro-modal");
+    elements.introBadge = document.getElementById("intro-badge");
+    elements.introTitle = document.getElementById("intro-title");
+    elements.introCampaignDots = document.getElementById("intro-campaign-dots");
+    elements.introGoals = document.getElementById("intro-goals");
+    elements.introChances = document.getElementById("intro-chances");
+    elements.introTime = document.getElementById("intro-time");
+    elements.introTip = document.getElementById("intro-tip");
+    elements.introStartButton = document.getElementById("intro-start-btn");
+
+    elements.victoryModal = document.getElementById("victory-modal");
+    elements.victoryBadge = document.getElementById("victory-badge");
+    elements.victoryGoals = document.getElementById("victory-goals");
+    elements.victoryFailed = document.getElementById("victory-failed");
+    elements.victoryAccuracy = document.getElementById("victory-accuracy");
+    elements.victoryStreak = document.getElementById("victory-streak");
+    elements.victoryScore = document.getElementById("victory-score");
+    elements.victoryReplayButton = document.getElementById("victory-replay-btn");
+    elements.victoryMenuButton = document.getElementById("victory-menu-btn");
 
     elements.goalkeeper = document.getElementById("goalkeeper");
     elements.goalZonesContainer = document.querySelector(".goal-zones");
@@ -440,14 +463,46 @@
     }
   }
 
+  function renderCampaignDots(container) {
+    if (!container || !scoring) {
+      return;
+    }
+    const total = scoring.TOTAL_LEVELS || 10;
+    const current = scoring.state.level;
+    const highestDone = scoring.state.highestCompletedLevel;
+    container.innerHTML = "";
+    for (let i = 1; i <= total; i += 1) {
+      const dot = document.createElement("span");
+      let cls = "campaign-dot";
+      if (i <= highestDone) {
+        cls += " is-complete";
+      } else if (i === current) {
+        cls += " is-current";
+      }
+      dot.className = cls;
+      dot.setAttribute("role", "listitem");
+      dot.setAttribute("aria-label", "Level " + i + (i <= highestDone ? " completed" : i === current ? " current" : " locked"));
+      container.appendChild(dot);
+    }
+  }
+
   function updateLevelProgressUI() {
     if (!scoring) {
       return;
     }
     const cfg = scoring.getLevelConfig();
+    const total = scoring.TOTAL_LEVELS || 10;
+    if (elements.campaignStageLabel) {
+      elements.campaignStageLabel.textContent =
+        "Level " + cfg.level + "/" + total + " · " + cfg.name;
+    }
+    renderCampaignDots(elements.campaignDots);
+    renderCampaignDots(elements.modalCampaignDots);
+    renderCampaignDots(elements.introCampaignDots);
+
     if (elements.levelObjective) {
       elements.levelObjective.textContent =
-        "LVL " + cfg.level + " · " + scoring.state.levelGoals + "/" + cfg.targetGoals;
+        "LVL " + cfg.level + "/" + total + " · " + scoring.state.levelGoals + "/" + cfg.targetGoals;
     }
     if (elements.streakBadge) {
       const showStreak = scoring.state.streak >= 2;
@@ -495,7 +550,101 @@
     }
   }
 
+  function applyLevelToGoalkeeper(cfg) {
+    if (goalkeeper && typeof goalkeeper.setLevelModifier === "function") {
+      goalkeeper.setLevelModifier(cfg);
+    }
+  }
+
+  function openLevelIntro(cfg) {
+    if (!elements.levelIntroModal || !scoring) {
+      startBonusTimer();
+      return;
+    }
+    stopBonusTimer();
+    const activeCfg = cfg || scoring.getLevelConfig();
+    applyLevelToGoalkeeper(activeCfg);
+
+    if (elements.introBadge) {
+      elements.introBadge.textContent =
+        "Level " + activeCfg.level + " of " + (scoring.TOTAL_LEVELS || 10);
+    }
+    if (elements.introTitle) {
+      elements.introTitle.textContent = activeCfg.name;
+    }
+    if (elements.introGoals) {
+      elements.introGoals.textContent = activeCfg.targetGoals + " Goals";
+    }
+    if (elements.introChances) {
+      elements.introChances.textContent = String(activeCfg.maxChances);
+    }
+    if (elements.introTime) {
+      elements.introTime.textContent = activeCfg.bonusTime + "s";
+    }
+    if (elements.introTip) {
+      elements.introTip.textContent = activeCfg.tip || "Aim cleanly to beat the keeper.";
+    }
+    renderCampaignDots(elements.introCampaignDots);
+    openModal("intro", elements.gameContainer, elements.introStartButton);
+  }
+
+  function beginActiveLevel() {
+    closeAllModals(false);
+    playSfx("playStart");
+    if (scoring) {
+      const cfg = scoring.getLevelConfig();
+      applyLevelToGoalkeeper(cfg);
+      setStatus(
+        "Level " +
+          cfg.level +
+          " (" +
+          cfg.name +
+          "): Score " +
+          cfg.targetGoals +
+          " goals · " +
+          scoring.state.chancesRemaining +
+          " chances left!"
+      );
+    }
+    startBonusTimer();
+    if (elements.gameContainer) {
+      elements.gameContainer.focus({ preventScroll: true });
+    }
+  }
+
+  function openVictoryScreen() {
+    if (!elements.victoryModal || !scoring) {
+      return;
+    }
+    stopBonusTimer();
+    if (elements.victoryBadge) {
+      elements.victoryBadge.textContent = scoring.state.newHighScore
+        ? "Champion · New Best!"
+        : "Champion · 10 / 10";
+    }
+    if (elements.victoryGoals) {
+      elements.victoryGoals.textContent = String(scoring.state.goals);
+    }
+    if (elements.victoryFailed) {
+      elements.victoryFailed.textContent = String(scoring.state.failedShots);
+    }
+    if (elements.victoryAccuracy) {
+      elements.victoryAccuracy.textContent = scoring.getOverallAccuracy() + "%";
+    }
+    if (elements.victoryStreak) {
+      elements.victoryStreak.textContent = String(scoring.state.bestStreak);
+    }
+    if (elements.victoryScore) {
+      elements.victoryScore.textContent = String(scoring.state.score);
+    }
+    openModal("victory", elements.gameContainer, elements.victoryReplayButton);
+  }
+
   function openLevelSummary(levelResult) {
+    if (levelResult.status === "victory") {
+      openVictoryScreen();
+      return;
+    }
     if (!elements.levelModal || !scoring) {
       return;
     }
@@ -504,6 +653,7 @@
     const cfg = levelResult.config;
 
     elements.levelModal.dataset.mode = isComplete ? "complete" : "fail";
+    renderCampaignDots(elements.modalCampaignDots);
 
     if (elements.levelModalBadge) {
       elements.levelModalBadge.textContent = isComplete
@@ -593,29 +743,13 @@
       football.reset(true);
     }
     if (goalkeeper) {
+      applyLevelToGoalkeeper(cfg);
       goalkeeper.reset();
     }
     gameState.selectedZone = null;
     updateSelectionUI();
     updateHud();
-    startBonusTimer();
-    playSfx("playStart");
-    setStatus(
-      "Level " +
-        cfg.level +
-        " (" +
-        cfg.name +
-        "): Score " +
-        cfg.targetGoals +
-        " goals · " +
-        cfg.maxChances +
-        " chances · " +
-        cfg.bonusTime +
-        "s bonus!"
-    );
-    if (elements.gameContainer) {
-      elements.gameContainer.focus({ preventScroll: true });
-    }
+    openLevelIntro(cfg);
   }
 
   function showOutcomeBanner(outcome, title, subtitle) {
@@ -765,6 +899,12 @@
     if (name === "level") {
       return elements.levelModal;
     }
+    if (name === "intro") {
+      return elements.levelIntroModal;
+    }
+    if (name === "victory") {
+      return elements.victoryModal;
+    }
     return null;
   }
 
@@ -774,6 +914,8 @@
       elements.settingsModal,
       elements.exitModal,
       elements.levelModal,
+      elements.levelIntroModal,
+      elements.victoryModal,
     ].forEach((modal) => {
       if (modal) {
         modal.hidden = true;
@@ -810,13 +952,15 @@
     setScreen("game");
     setGameplayActive(true);
     hideOutcomeBanner();
-    if (scoring && scoring.state.levelStatus === "failed") {
+    if (scoring && (scoring.state.levelStatus === "failed" || scoring.state.levelStatus === "victory")) {
       scoring.resetMatch();
     } else if (scoring && scoring.state.levelStatus === "complete") {
       scoring.nextLevel();
     }
+    const activeCfg = scoring ? scoring.getLevelConfig() : null;
     if (goalkeeper) {
       goalkeeper.setDifficulty(gameState.settings.difficulty);
+      applyLevelToGoalkeeper(activeCfg);
       goalkeeper.reset();
     } else {
       setKeeperPosition("center");
@@ -828,26 +972,14 @@
       });
     }
     updateHud();
-    startBonusTimer();
-    if (scoring) {
-      const cfg = scoring.getLevelConfig();
-      setStatus(
-        "Level " +
-          cfg.level +
-          " (" +
-          cfg.name +
-          "): Score " +
-          cfg.targetGoals +
-          " goals · " +
-          scoring.state.chancesRemaining +
-          " chances left!"
-      );
+    if (scoring && scoring.state.levelAttempts === 0) {
+      openLevelIntro(activeCfg);
     } else {
-      setStatus("Aim on the goal or swipe up from the ball to shoot!");
-    }
-    playSfx("playStart");
-    if (elements.gameContainer) {
-      elements.gameContainer.focus({ preventScroll: true });
+      startBonusTimer();
+      playSfx("playStart");
+      if (elements.gameContainer) {
+        elements.gameContainer.focus({ preventScroll: true });
+      }
     }
     dispatchGameInput("start", { zone: gameState.selectedZone });
   }
@@ -1274,6 +1406,42 @@
       });
     }
 
+    // Level Intro Modal
+    if (elements.introStartButton) {
+      elements.introStartButton.addEventListener("click", beginActiveLevel);
+    }
+
+    // Final Victory Modal
+    if (elements.victoryReplayButton) {
+      elements.victoryReplayButton.addEventListener("click", () => {
+        cancelLevelModalTimer();
+        hideOutcomeBanner();
+        closeAllModals(false);
+        if (scoring) {
+          const cfg = scoring.resetMatch();
+          if (football) {
+            football.reset(true);
+          }
+          if (goalkeeper) {
+            applyLevelToGoalkeeper(cfg);
+            goalkeeper.reset();
+          }
+          gameState.selectedZone = null;
+          updateSelectionUI();
+          updateHud();
+          openLevelIntro(cfg);
+        }
+      });
+    }
+    if (elements.victoryMenuButton) {
+      elements.victoryMenuButton.addEventListener("click", () => {
+        if (scoring) {
+          scoring.resetMatch();
+        }
+        showMenu();
+      });
+    }
+
     // Click backdrop to close any open modal
     [elements.instructionsModal, elements.settingsModal, elements.exitModal].forEach((modal) => {
       if (!modal) {
@@ -1547,7 +1715,16 @@
       const key = event.key.toLowerCase();
 
       if (gameState.activeModal) {
-        if (key === "escape" && gameState.activeModal !== "level") {
+        if (gameState.activeModal === "intro" && (key === "enter" || key === " ") && targetTag !== "BUTTON") {
+          beginActiveLevel();
+          return;
+        }
+        if (
+          key === "escape" &&
+          gameState.activeModal !== "level" &&
+          gameState.activeModal !== "intro" &&
+          gameState.activeModal !== "victory"
+        ) {
           playSfx("playClick");
           closeAllModals(true);
         }
@@ -1775,7 +1952,9 @@
           cancelLevelModalTimer();
           levelModalTimerId = window.setTimeout(() => {
             levelModalTimerId = null;
-            if (record.levelResult.status === "complete") {
+            if (record.levelResult.status === "victory") {
+              playSfx("playVictory");
+            } else if (record.levelResult.status === "complete") {
               playSfx("playLevelComplete");
             } else {
               playSfx("playLevelFail");

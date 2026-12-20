@@ -22,6 +22,13 @@ PenaltyPuzzle/
 └── README.md           # Project documentation
 ```
 
+## 10-Level Campaign Progression
+
+- **Levels 1 to 10:** *Training Ground*, *Local Friendly*, *City Derby*, *Regional Cup*, *National Qualifier*, *Group Stage*, *Round of 16*, *Quarter-Final*, *Semi-Final*, and *World Final* — with escalating goal targets, bonus timers, clear bonuses, and goalkeeper speed/read scaling.
+- **Level introduction:** Dedicated intro card before each stage showing stage number, name, 10-level progress bar, target goals, 3 chances, bonus timer, and tactical tip (timer waits until **Kick Off!**).
+- **Progress indicators:** 10-node campaign tracker displayed above the pitch, inside the level intro card, and inside the level completion modal.
+- **Final victory screen:** Clearing Level 10 triggers a championship trophy screen with full campaign statistics (levels cleared, total goals, failed shots, accuracy, best streak, and final score) plus **Play Again (Level 1)** and **Main Menu** actions.
+
 ## Three-Chance System & Bonus Timer
 
 - **Three attempts per level:** Every level starts with `3` chances displayed as glowing tokens on the pitch strip and `3/3` in the HUD.

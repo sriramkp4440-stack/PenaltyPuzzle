@@ -70,6 +70,8 @@
       stateName: "idle", // idle | dive-left | dive-right | dive-center | celebrate | beaten
       diveDirection: "center",
       diveHeight: "mid",
+      speedMult: 1,
+      readBoost: 0,
       normX: 0.5,        // current center X inside .goal-zones (0..1)
       normY: 0.58,       // current center Y inside .goal-zones (0..1)
       patrolPhase: 0,
@@ -89,7 +91,19 @@
     let rafId = null;
 
     function getProfile() {
-      return SPEED_PROFILES[state.difficulty] || SPEED_PROFILES.normal;
+      const base = SPEED_PROFILES[state.difficulty] || SPEED_PROFILES.normal;
+      const mult = Math.max(0.65, Number(state.speedMult) || 1);
+      const boost = Number(state.readBoost) || 0;
+      return {
+        label: base.label,
+        patrolSpeed: base.patrolSpeed * mult,
+        patrolRange: clamp(base.patrolRange * (0.9 + mult * 0.12), 0.08, 0.25),
+        diveDurationMs: Math.round(clamp(base.diveDurationMs / mult, 210, 760)),
+        reactionDelayMs: Math.round(clamp(base.reactionDelayMs / mult, 20, 180)),
+        readChance: clamp(base.readChance + boost, 0.12, 0.85),
+        hitboxWidth: base.hitboxWidth,
+        hitboxHeight: base.hitboxHeight,
+      };
     }
 
     function applyVisualState() {
@@ -259,6 +273,16 @@
       applyVisualState();
     }
 
+    function setLevelModifier(levelConfig) {
+      if (!levelConfig) {
+        state.speedMult = 1;
+        state.readBoost = 0;
+        return;
+      }
+      state.speedMult = Number(levelConfig.keeperSpeedMult) || 1;
+      state.readBoost = Number(levelConfig.keeperReadBoost) || 0;
+    }
+
     function setPosition(zone) {
       if (!ZONES.includes(zone)) {
         return;
@@ -334,6 +358,7 @@
       state,
       SPEED_PROFILES,
       setDifficulty,
+      setLevelModifier,
       setPosition,
       startDive,
       checkCollision,

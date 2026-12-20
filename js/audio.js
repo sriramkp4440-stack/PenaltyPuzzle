@@ -131,6 +131,22 @@
     playTone({ type: "sawtooth", freq: 210, endFreq: 140, duration: 0.36, gain: 0.13, delay: 0.18 });
   }
 
+  function playVictory() {
+    // Extended championship fanfare
+    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
+    const delays = [0, 0.1, 0.2, 0.32, 0.48, 0.6, 0.74];
+    const durations = [0.14, 0.14, 0.16, 0.22, 0.16, 0.2, 0.56];
+    notes.forEach((freq, i) => {
+      playTone({
+        type: "triangle",
+        freq,
+        duration: durations[i],
+        gain: 0.18 + (i === notes.length - 1 ? 0.06 : 0),
+        delay: delays[i],
+      });
+    });
+  }
+
   function playReset() {
     playTone({ type: "sine", freq: 420, endFreq: 260, duration: 0.1, gain: 0.12 });
   }
@@ -165,6 +181,7 @@
     playPost,
     playLevelComplete,
     playLevelFail,
+    playVictory,
     playReset,
     playTest,
   };

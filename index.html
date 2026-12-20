@@ -151,6 +151,12 @@
 
     <!-- Main Gameplay Layout -->
     <div class="play-layout">
+      <!-- 10-Level Campaign Progress Bar -->
+      <div class="campaign-bar" aria-label="Level progression">
+        <span id="campaign-stage-label" class="campaign-stage-label">Level 1/10 · Training Ground</span>
+        <div id="campaign-dots" class="campaign-dots" role="list" aria-label="Levels 1 through 10"></div>
+      </div>
+
       <main
         id="game-container"
         class="game-container"
@@ -746,7 +752,8 @@
       <div class="modal-card modal-card-compact">
         <span id="level-modal-badge" class="level-result-badge">Level Clear</span>
         <h2 id="level-modal-title">Level 1 Complete!</h2>
-        <p id="level-modal-subtitle" class="modal-message">Warm-Up cleared with clinical finishing.</p>
+        <p id="level-modal-subtitle" class="modal-message">Training Ground cleared with clinical finishing.</p>
+        <div id="modal-campaign-dots" class="campaign-dots campaign-dots-lg" aria-hidden="true"></div>
 
         <div class="summary-grid">
           <div class="summary-stat">
@@ -799,6 +806,128 @@
               Main Menu
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Introduction Modal -->
+    <div
+      id="level-intro-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="intro-title"
+      hidden
+    >
+      <div class="modal-card modal-card-compact intro-card">
+        <span id="intro-badge" class="intro-badge">Level 1 of 10</span>
+        <h2 id="intro-title" class="intro-title">Training Ground</h2>
+        <div id="intro-campaign-dots" class="campaign-dots campaign-dots-lg" aria-hidden="true"></div>
+        <div class="intro-targets">
+          <div class="intro-pill">
+            <span class="intro-pill-label">Target</span>
+            <span id="intro-goals" class="intro-pill-val">2 Goals</span>
+          </div>
+          <div class="intro-pill">
+            <span class="intro-pill-label">Chances</span>
+            <span id="intro-chances" class="intro-pill-val">3</span>
+          </div>
+          <div class="intro-pill">
+            <span class="intro-pill-label">Bonus</span>
+            <span id="intro-time" class="intro-pill-val">32s</span>
+          </div>
+        </div>
+        <p id="intro-tip" class="intro-tip">Aim into either corner to beat the keeper cleanly.</p>
+        <button
+          type="button"
+          id="intro-start-btn"
+          class="menu-btn menu-btn-primary modal-btn"
+        >
+          Kick Off!
+        </button>
+      </div>
+    </div>
+
+    <!-- Final Victory Screen (After Level 10) -->
+    <div
+      id="victory-modal"
+      class="modal-overlay victory-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="victory-title"
+      hidden
+    >
+      <div class="modal-card modal-card-compact victory-card">
+        <div class="trophy-wrap" aria-hidden="true">
+          <svg class="trophy-svg" viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="trophyGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fff5a8" />
+                <stop offset="45%" stop-color="#f5c542" />
+                <stop offset="100%" stop-color="#b4690e" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="54" r="46" fill="rgba(245, 197, 66, 0.14)" />
+            <!-- Handles -->
+            <path d="M31 28H17c0 18 7 28 20 30" fill="none" stroke="url(#trophyGold)" stroke-width="6" stroke-linecap="round" />
+            <path d="M89 28h14c0 18-7 28-20 30" fill="none" stroke="url(#trophyGold)" stroke-width="6" stroke-linecap="round" />
+            <!-- Cup -->
+            <path d="M30 22h60v24c0 19-13 33-30 33S30 65 30 46V22z" fill="url(#trophyGold)" stroke="#7c4a03" stroke-width="2.5" />
+            <!-- Star crest -->
+            <polygon points="60,33 64,43 75,43.5 66.5,50 69.5,60.5 60,54.5 50.5,60.5 53.5,50 45,43.5 56,43" fill="#fff9d6" opacity="0.9" />
+            <!-- Stem & Base -->
+            <rect x="53" y="79" width="14" height="16" rx="3" fill="url(#trophyGold)" stroke="#7c4a03" stroke-width="2" />
+            <rect x="38" y="95" width="44" height="10" rx="4" fill="url(#trophyGold)" stroke="#7c4a03" stroke-width="2" />
+            <rect x="32" y="105" width="56" height="8" rx="3" fill="#1e293b" stroke="#f5c542" stroke-width="1.5" />
+          </svg>
+        </div>
+
+        <span id="victory-badge" class="victory-badge">Champion · 10 / 10</span>
+        <h2 id="victory-title" class="victory-title">Final Victory!</h2>
+        <p class="modal-message">You conquered all 10 levels and lifted the Penalty Puzzle Trophy!</p>
+
+        <div class="summary-grid">
+          <div class="summary-stat">
+            <span class="summary-label">Levels</span>
+            <span class="summary-value summary-gold">10/10</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Goals</span>
+            <span id="victory-goals" class="summary-value summary-green">38</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Failed</span>
+            <span id="victory-failed" class="summary-value summary-coral">4</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Accuracy</span>
+            <span id="victory-accuracy" class="summary-value">90%</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Best Streak</span>
+            <span id="victory-streak" class="summary-value summary-gold">8</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Score</span>
+            <span id="victory-score" class="summary-value summary-gold">6400</span>
+          </div>
+        </div>
+
+        <div class="modal-actions modal-actions-stack">
+          <button
+            type="button"
+            id="victory-replay-btn"
+            class="menu-btn menu-btn-primary modal-btn"
+          >
+            Play Again (Level 1)
+          </button>
+          <button
+            type="button"
+            id="victory-menu-btn"
+            class="menu-btn menu-btn-secondary modal-btn"
+          >
+            Main Menu
+          </button>
         </div>
       </div>
     </div>

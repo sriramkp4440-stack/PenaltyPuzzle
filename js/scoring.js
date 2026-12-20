@@ -1,6 +1,6 @@
 /**
- * Penalty Puzzle - Goal/shot evaluation, three-chance system, bonus timer,
- * score & streak tracking, and level completion rules.
+ * Penalty Puzzle - 10-level campaign, goal/shot evaluation, three-chance system,
+ * bonus timer, score & streak tracking, and victory progression rules.
  */
 
 (function () {
@@ -8,28 +8,127 @@
 
   const HIGH_SCORE_KEY = "penalty_puzzle_highscore_v1";
   const MAX_CHANCES = 3;
+  const TOTAL_LEVELS = 10;
 
   const LEVEL_CONFIGS = [
-    { level: 1, name: "Warm-Up", targetGoals: 3, maxChances: MAX_CHANCES, bonusTime: 30, clearBonus: 200 },
-    { level: 2, name: "Qualifier", targetGoals: 3, maxChances: MAX_CHANCES, bonusTime: 28, clearBonus: 250 },
-    { level: 3, name: "Quarter-Final", targetGoals: 4, maxChances: MAX_CHANCES, bonusTime: 25, clearBonus: 300 },
-    { level: 4, name: "Semi-Final", targetGoals: 4, maxChances: MAX_CHANCES, bonusTime: 22, clearBonus: 350 },
-    { level: 5, name: "Cup Final", targetGoals: 5, maxChances: MAX_CHANCES, bonusTime: 20, clearBonus: 500 },
+    {
+      level: 1,
+      name: "Training Ground",
+      targetGoals: 2,
+      maxChances: MAX_CHANCES,
+      bonusTime: 32,
+      clearBonus: 150,
+      keeperSpeedMult: 0.85,
+      keeperReadBoost: -0.06,
+      tip: "Aim into either corner to beat the keeper cleanly.",
+    },
+    {
+      level: 2,
+      name: "Local Friendly",
+      targetGoals: 3,
+      maxChances: MAX_CHANCES,
+      bonusTime: 30,
+      clearBonus: 200,
+      keeperSpeedMult: 0.92,
+      keeperReadBoost: -0.02,
+      tip: "Higher power shots travel faster toward the corners.",
+    },
+    {
+      level: 3,
+      name: "City Derby",
+      targetGoals: 3,
+      maxChances: MAX_CHANCES,
+      bonusTime: 28,
+      clearBonus: 250,
+      keeperSpeedMult: 1.0,
+      keeperReadBoost: 0.0,
+      tip: "Watch the keeper's patrol sway before taking your shot.",
+    },
+    {
+      level: 4,
+      name: "Regional Cup",
+      targetGoals: 3,
+      maxChances: MAX_CHANCES,
+      bonusTime: 27,
+      clearBonus: 300,
+      keeperSpeedMult: 1.06,
+      keeperReadBoost: 0.04,
+      tip: "Top-corner placements award +50 extra bonus points.",
+    },
+    {
+      level: 5,
+      name: "National Qualifier",
+      targetGoals: 4,
+      maxChances: MAX_CHANCES,
+      bonusTime: 28,
+      clearBonus: 350,
+      keeperSpeedMult: 1.12,
+      keeperReadBoost: 0.08,
+      tip: "Hold Shoot or Space to fine-tune your shot power.",
+    },
+    {
+      level: 6,
+      name: "Group Stage",
+      targetGoals: 4,
+      maxChances: MAX_CHANCES,
+      bonusTime: 26,
+      clearBonus: 400,
+      keeperSpeedMult: 1.18,
+      keeperReadBoost: 0.12,
+      tip: "Consecutive goals build a streak multiplier bonus!",
+    },
+    {
+      level: 7,
+      name: "Round of 16",
+      targetGoals: 4,
+      maxChances: MAX_CHANCES,
+      bonusTime: 24,
+      clearBonus: 450,
+      keeperSpeedMult: 1.24,
+      keeperReadBoost: 0.15,
+      tip: "Avoid max-power high shots that risk clipping the crossbar.",
+    },
+    {
+      level: 8,
+      name: "Quarter-Final",
+      targetGoals: 5,
+      maxChances: MAX_CHANCES,
+      bonusTime: 26,
+      clearBonus: 500,
+      keeperSpeedMult: 1.3,
+      keeperReadBoost: 0.18,
+      tip: "Quick decisive kicks protect your remaining bonus time.",
+    },
+    {
+      level: 9,
+      name: "Semi-Final",
+      targetGoals: 5,
+      maxChances: MAX_CHANCES,
+      bonusTime: 24,
+      clearBonus: 600,
+      keeperSpeedMult: 1.38,
+      keeperReadBoost: 0.21,
+      tip: "Mix up left, center, and right corners under pressure.",
+    },
+    {
+      level: 10,
+      name: "World Final",
+      targetGoals: 5,
+      maxChances: MAX_CHANCES,
+      bonusTime: 22,
+      clearBonus: 1000,
+      keeperSpeedMult: 1.46,
+      keeperReadBoost: 0.24,
+      tip: "Score 5 goals to lift the Penalty Puzzle Championship Trophy!",
+    },
   ];
 
   function getLevelConfig(level) {
-    const safeLevel = Math.max(1, Math.floor(Number(level) || 1));
-    if (safeLevel <= LEVEL_CONFIGS.length) {
-      return LEVEL_CONFIGS[safeLevel - 1];
-    }
-    return {
-      level: safeLevel,
-      name: "Legend Round " + (safeLevel - LEVEL_CONFIGS.length),
-      targetGoals: 5,
-      maxChances: MAX_CHANCES,
-      bonusTime: 20,
-      clearBonus: 550 + (safeLevel - LEVEL_CONFIGS.length) * 50,
-    };
+    const safeLevel = Math.min(
+      TOTAL_LEVELS,
+      Math.max(1, Math.floor(Number(level) || 1))
+    );
+    return LEVEL_CONFIGS[safeLevel - 1];
   }
 
   function loadHighScore() {
@@ -53,6 +152,8 @@
     const initialCfg = getLevelConfig(1);
     const state = {
       level: 1,
+      totalLevels: TOTAL_LEVELS,
+      highestCompletedLevel: 0,
       score: 0,
       highScore: loadHighScore(),
       newHighScore: false,
@@ -79,8 +180,8 @@
       levelGoals: 0,
       levelFailed: 0,
       levelAttempts: 0,
-      levelHistory: [], // array of "goal" | "save" | "miss"
-      levelStatus: "playing", // "playing" | "complete" | "failed"
+      levelHistory: [],
+      levelStatus: "playing", // "playing" | "complete" | "victory" | "failed"
       lastResult: null,
       lastTimeBonus: 0,
       lastChancesBonus: 0,
@@ -170,10 +271,13 @@
         state.lastTimeBonus = timeBonus;
         state.lastChancesBonus = chancesBonus;
         state.score += levelBonus;
-        state.levelStatus = "complete";
+        state.highestCompletedLevel = Math.max(state.highestCompletedLevel, cfg.level);
+        const isFinalVictory = cfg.level >= TOTAL_LEVELS;
+        state.levelStatus = isFinalVictory ? "victory" : "complete";
         updateHighScore();
         return {
-          status: "complete",
+          status: state.levelStatus,
+          isFinalVictory,
           config: cfg,
           levelBonus,
           timeBonus,
@@ -184,13 +288,13 @@
       }
 
       if (state.chancesRemaining <= 0) {
-        // Clear active bonus time on failure before Level 1 restart
         state.bonusTimeRemaining = 0;
         state.lastTimeBonus = 0;
         state.lastChancesBonus = 0;
         state.levelStatus = "failed";
         return {
           status: "failed",
+          isFinalVictory: false,
           config: cfg,
           levelBonus: 0,
           timeBonus: 0,
@@ -203,6 +307,7 @@
       state.levelStatus = "playing";
       return {
         status: "playing",
+        isFinalVictory: false,
         config: cfg,
         levelBonus: 0,
         timeBonus: 0,
@@ -305,6 +410,9 @@
     }
 
     function nextLevel() {
+      if (state.level >= TOTAL_LEVELS) {
+        return getLevelConfig(TOTAL_LEVELS);
+      }
       return startLevel(state.level + 1);
     }
 
@@ -315,6 +423,7 @@
 
     function resetMatch() {
       state.level = 1;
+      state.highestCompletedLevel = 0;
       state.score = 0;
       state.newHighScore = false;
       state.goals = 0;
@@ -331,6 +440,7 @@
     return {
       state,
       MAX_CHANCES,
+      TOTAL_LEVELS,
       getLevelConfig: () => getLevelConfig(state.level),
       evaluateGoalFrame,
       tickBonusTime,
@@ -350,5 +460,6 @@
     getLevelConfig,
     LEVEL_CONFIGS,
     MAX_CHANCES,
+    TOTAL_LEVELS,
   };
 })();

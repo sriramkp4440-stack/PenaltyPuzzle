@@ -503,8 +503,66 @@ body.gameplay-active {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--gap);
+  gap: calc(var(--gap) * 0.78);
   transition: opacity 0.2s ease;
+}
+
+/* 10-Level Campaign Progress Bar */
+.campaign-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  background: rgba(7, 20, 28, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+}
+
+.campaign-stage-label {
+  font-size: clamp(0.68rem, 1.3vw, 0.8rem);
+  font-weight: 800;
+  color: var(--gold-light);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.campaign-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  flex-shrink: 0;
+}
+
+.campaign-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.campaign-dots-lg .campaign-dot {
+  width: 14px;
+  height: 14px;
+}
+
+.campaign-dot.is-complete {
+  background: #4ade80;
+  border-color: #bbf7d0;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.55);
+}
+
+.campaign-dot.is-current {
+  background: #facc15;
+  border-color: #fef9c3;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.8);
+  transform: scale(1.22);
 }
 
 .game-container {
@@ -1673,6 +1731,130 @@ body.gameplay-active {
   color: var(--gold-light);
 }
 
+/* Level Introduction Card */
+.intro-card {
+  border-color: rgba(255, 226, 122, 0.58);
+  gap: 0.78rem;
+}
+
+.intro-badge {
+  align-self: center;
+  padding: 0.24rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(245, 197, 66, 0.18);
+  border: 1px solid var(--accent-gold);
+  color: var(--gold-light);
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.intro-title {
+  font-size: clamp(1.4rem, 3.2vw, 1.85rem);
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.intro-targets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.intro-pill {
+  padding: 0.45rem 0.35rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.intro-pill-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.intro-pill-val {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: var(--gold-light);
+}
+
+.intro-tip {
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: #d6e7e0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(20, 83, 45, 0.35);
+  border: 1px solid rgba(74, 222, 128, 0.25);
+}
+
+/* Final Victory Championship Screen */
+.victory-overlay {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(245, 197, 66, 0.25) 0%, rgba(3, 10, 18, 0.86) 65%);
+}
+
+.victory-card {
+  max-width: 450px;
+  border-width: 2px;
+  border-color: #fde047;
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.72),
+    0 0 42px rgba(245, 197, 66, 0.32);
+  gap: 0.75rem;
+}
+
+.trophy-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: -0.35rem;
+}
+
+.trophy-svg {
+  width: clamp(82px, 16vw, 108px);
+  height: auto;
+  filter: drop-shadow(0 6px 18px rgba(245, 197, 66, 0.45));
+  animation: trophy-glow 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes trophy-glow {
+  from {
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 6px 14px rgba(245, 197, 66, 0.38));
+  }
+  to {
+    transform: translateY(-5px) scale(1.04);
+    filter: drop-shadow(0 10px 26px rgba(253, 224, 71, 0.7));
+  }
+}
+
+.victory-badge {
+  align-self: center;
+  padding: 0.24rem 0.85rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a16207, #d97706);
+  border: 1px solid #fde047;
+  color: #fef9c3;
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.victory-title {
+  font-size: clamp(1.55rem, 3.8vw, 2.05rem);
+  color: var(--gold-light);
+  text-shadow: 0 0 20px rgba(250, 204, 21, 0.45);
+}
+
 .modal-card h2 {
   font-size: 1.35rem;
   color: var(--accent-gold);
@@ -2069,6 +2251,10 @@ body.gameplay-active {
     align-items: stretch;
   }
 
+  .campaign-bar {
+    display: none;
+  }
+
   .game-container {
     min-height: 0;
     flex: 1 1 auto;
@@ -2182,7 +2368,8 @@ body.gameplay-active {
   .control-btn.is-charging,
   .hud-value.is-popping,
   .score-popup.is-floating,
-  .bonus-timer.is-low {
+  .bonus-timer.is-low,
+  .trophy-svg {
     animation: none;
   }
 
