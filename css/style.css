@@ -2388,7 +2388,6 @@ body.gameplay-active {
 }
 
 .toggle-btn:focus-visible,
-.segment-btn:focus-visible,
 .mini-action-btn:focus-visible,
 .volume-slider:focus-visible {
   outline: 3px solid var(--focus-ring);
@@ -2424,33 +2423,17 @@ body.gameplay-active {
   touch-action: manipulation;
 }
 
-.segmented-control {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.4rem;
-}
-
-.segment-btn {
-  min-height: 44px;
-  padding: 0.35rem 0.5rem;
-  border-radius: 10px;
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  background: #13252f;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: 0.86rem;
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.segment-btn.is-active,
-.segment-btn[aria-pressed="true"] {
-  background: linear-gradient(180deg, #ffe27a 0%, #f5c542 100%);
-  border-color: #fff3bf;
-  color: var(--accent-gold-text);
+.auto-difficulty-pill {
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  background: rgba(245, 197, 66, 0.16);
+  border: 1px solid rgba(245, 197, 66, 0.5);
+  color: var(--gold-light);
+  font-size: 0.76rem;
   font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
 }
 
 /* =========================================================
@@ -2462,7 +2445,6 @@ body.gameplay-active {
   .menu-btn-danger:hover,
   .hud-icon-btn:hover,
   .toggle-btn:hover,
-  .segment-btn:hover,
   .mini-action-btn:hover {
     filter: brightness(1.12);
     border-color: rgba(255, 226, 122, 0.55);

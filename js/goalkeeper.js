@@ -7,38 +7,16 @@
 
   const ZONES = ["left", "center", "right"];
 
-  // Difficulty-tuned movement speed, reaction delay, reach, and read probability
-  const SPEED_PROFILES = {
-    easy: {
-      label: "Slow",
-      patrolSpeed: 0.14,     // normalized goal widths per second
-      patrolRange: 0.1,
-      diveDurationMs: 640,
-      reactionDelayMs: 130,
-      readChance: 0.24,
-      hitboxWidth: 0.19,
-      hitboxHeight: 0.62,
-    },
-    normal: {
-      label: "Medium",
-      patrolSpeed: 0.24,
-      patrolRange: 0.15,
-      diveDurationMs: 460,
-      reactionDelayMs: 75,
-      readChance: 0.44,
-      hitboxWidth: 0.22,
-      hitboxHeight: 0.68,
-    },
-    hard: {
-      label: "Fast",
-      patrolSpeed: 0.36,
-      patrolRange: 0.21,
-      diveDurationMs: 320,
-      reactionDelayMs: 35,
-      readChance: 0.64,
-      hitboxWidth: 0.25,
-      hitboxHeight: 0.74,
-    },
+  // Base goalkeeper attributes — scaled purely by each level's progressive config (Levels 1–10)
+  const BASE_PROFILE = {
+    label: "Progressive",
+    patrolSpeed: 0.24,
+    patrolRange: 0.15,
+    diveDurationMs: 460,
+    reactionDelayMs: 75,
+    readChance: 0.44,
+    hitboxWidth: 0.22,
+    hitboxHeight: 0.68,
   };
 
   const DIVE_TARGETS_X = {
@@ -66,7 +44,7 @@
     };
 
     const state = {
-      difficulty: "normal",
+      level: 1,
       stateName: "idle", // idle | dive-left | dive-right | dive-center | celebrate | beaten
       diveDirection: "center",
       diveHeight: "mid",
@@ -87,8 +65,8 @@
       diveTargetX: 0.5,
       diveTargetY: 0.58,
       diveStartTime: 0,
-      diveDurationMs: SPEED_PROFILES.normal.diveDurationMs,
-      reactionDelayMs: SPEED_PROFILES.normal.reactionDelayMs,
+      diveDurationMs: BASE_PROFILE.diveDurationMs,
+      reactionDelayMs: BASE_PROFILE.reactionDelayMs,
       lastFrameTime: 0,
       readShotCorrectly: false,
       lastOutcome: null,
@@ -97,23 +75,22 @@
     let rafId = null;
 
     function getProfile() {
-      const base = SPEED_PROFILES[state.difficulty] || SPEED_PROFILES.normal;
       const mult = Math.max(0.65, Number(state.speedMult) || 1);
       const boost = Number(state.readBoost) || 0;
       const hbMult = clamp(Number(state.hitboxMult) || 1, 0.78, 1.24);
       const patrolRange =
         state.patrolRangeOverride !== null
           ? clamp(state.patrolRangeOverride, 0.08, 0.26)
-          : clamp(base.patrolRange * (0.9 + mult * 0.12), 0.08, 0.25);
+          : clamp(BASE_PROFILE.patrolRange * (0.9 + mult * 0.12), 0.08, 0.25);
       return {
-        label: base.label,
-        patrolSpeed: base.patrolSpeed * mult,
+        label: mult < 0.9 ? "Slow" : mult < 1.25 ? "Medium" : mult < 1.5 ? "Fast" : "Master",
+        patrolSpeed: BASE_PROFILE.patrolSpeed * mult,
         patrolRange,
-        diveDurationMs: Math.round(clamp(base.diveDurationMs / mult, 185, 780)),
-        reactionDelayMs: Math.round(clamp(base.reactionDelayMs / mult, 16, 190)),
-        readChance: clamp(base.readChance + boost, 0.1, 0.88),
-        hitboxWidth: clamp(base.hitboxWidth * hbMult, 0.15, 0.3),
-        hitboxHeight: clamp(base.hitboxHeight * (0.92 + hbMult * 0.08), 0.54, 0.8),
+        diveDurationMs: Math.round(clamp(BASE_PROFILE.diveDurationMs / mult, 185, 780)),
+        reactionDelayMs: Math.round(clamp(BASE_PROFILE.reactionDelayMs / mult, 16, 190)),
+        readChance: clamp(BASE_PROFILE.readChance + boost, 0.1, 0.88),
+        hitboxWidth: clamp(BASE_PROFILE.hitboxWidth * hbMult, 0.15, 0.3),
+        hitboxHeight: clamp(BASE_PROFILE.hitboxHeight * (0.92 + hbMult * 0.08), 0.54, 0.8),
       };
     }
 
@@ -125,7 +102,7 @@
       els.keeper.dataset.keeperPos = state.diveDirection;
       els.keeper.dataset.keeperState = state.stateName;
       els.keeper.dataset.keeperHeight = state.diveHeight;
-      els.keeper.dataset.keeperSpeed = state.difficulty;
+      els.keeper.dataset.keeperSpeed = "level-" + state.level;
 
       // Map normalized goal-zone X (0..1) onto .goal-stage left% (6.5%..93.5%)
       const stageLeftPercent = 6.5 + state.normX * 87;
@@ -279,13 +256,9 @@
       applyVisualState();
     }
 
-    function setDifficulty(difficulty) {
-      state.difficulty = SPEED_PROFILES[difficulty] ? difficulty : "normal";
-      applyVisualState();
-    }
-
     function setLevelModifier(levelConfig) {
       if (!levelConfig) {
+        state.level = 1;
         state.speedMult = 1;
         state.readBoost = 0;
         state.hitboxMult = 1;
@@ -294,6 +267,7 @@
         state.feintOffset = 0;
         return;
       }
+      state.level = Number(levelConfig.level) || 1;
       state.speedMult = Number(levelConfig.keeperSpeedMult) || 1;
       state.readBoost = Number(levelConfig.keeperReadBoost) || 0;
       state.hitboxMult = Number(levelConfig.keeperHitboxMult) || 1;
@@ -303,6 +277,7 @@
       state.feintEnabled = Boolean(levelConfig.keeperFeint);
       state.feintOffset = 0;
       state.feintTimer = 1.6;
+      applyVisualState();
     }
 
     function setPosition(zone) {
@@ -411,8 +386,7 @@
 
     return {
       state,
-      SPEED_PROFILES,
-      setDifficulty,
+      BASE_PROFILE,
       setLevelModifier,
       setPosition,
       startDive,
@@ -429,6 +403,6 @@
 
   window.PenaltyGoalkeeper = {
     createController,
-    SPEED_PROFILES,
+    BASE_PROFILE,
   };
 })();

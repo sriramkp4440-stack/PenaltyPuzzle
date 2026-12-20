@@ -6,7 +6,6 @@
   "use strict";
 
   const ZONES = ["left", "center", "right"];
-  const DIFFICULTIES = ["easy", "normal", "hard"];
   const MAX_PAUSES = 5;
   const SETTINGS_STORAGE_KEY = "penalty_puzzle_settings_v1";
   const SWIPE_THRESHOLD_PX = 28;
@@ -26,7 +25,6 @@
     volume: 70,
     musicEnabled: true,
     musicVolume: 35,
-    difficulty: "normal",
     showHints: true,
   };
 
@@ -120,9 +118,6 @@
         musicVolume: Number.isFinite(Number(parsed.musicVolume))
           ? Math.min(100, Math.max(0, Math.round(Number(parsed.musicVolume))))
           : DEFAULT_SETTINGS.musicVolume,
-        difficulty: DIFFICULTIES.includes(parsed.difficulty)
-          ? parsed.difficulty
-          : DEFAULT_SETTINGS.difficulty,
         showHints:
           typeof parsed.showHints === "boolean"
             ? parsed.showHints
@@ -199,7 +194,6 @@
     elements.settingMusicToggle = document.getElementById("setting-music-toggle");
     elements.settingMusicVolumeRange = document.getElementById("setting-music-volume-range");
     elements.settingMusicVolumeValue = document.getElementById("setting-music-volume-value");
-    elements.difficultyButtons = Array.from(document.querySelectorAll(".segment-btn[data-difficulty]"));
     elements.settingHintsToggle = document.getElementById("setting-hints-toggle");
     elements.settingsResetButton = document.getElementById("settings-reset-btn");
     elements.settingsDoneButton = document.getElementById("settings-done-btn");
@@ -419,11 +413,6 @@
 
     if (elements.app) {
       elements.app.dataset.showHints = String(gameState.settings.showHints);
-      elements.app.dataset.difficulty = gameState.settings.difficulty;
-    }
-
-    if (goalkeeper) {
-      goalkeeper.setDifficulty(gameState.settings.difficulty);
     }
 
     updateSoundUI();
@@ -460,12 +449,6 @@
       elements.settingMusicVolumeValue.textContent = gameState.settings.musicVolume + "%";
     }
 
-    elements.difficultyButtons.forEach((btn) => {
-      const isSelected = btn.dataset.difficulty === gameState.settings.difficulty;
-      btn.classList.toggle("is-active", isSelected);
-      btn.setAttribute("aria-pressed", String(isSelected));
-    });
-
     if (elements.settingHintsToggle) {
       const hintsOn = gameState.settings.showHints;
       elements.settingHintsToggle.setAttribute("aria-checked", String(hintsOn));
@@ -473,8 +456,7 @@
     }
 
     if (elements.menuDifficultyInfo) {
-      elements.menuDifficultyInfo.textContent =
-        "Mode: " + formatLabel(gameState.settings.difficulty);
+      elements.menuDifficultyInfo.textContent = "10 Levels · 3 Chances · 3:00";
     }
   }
 
@@ -920,10 +902,9 @@
     }
     if (elements.hudDifficulty) {
       const cfg = scoring ? scoring.getLevelConfig() : null;
-      const diffLabel = cfg ? cfg.difficultyLabel : formatLabel(gameState.settings.difficulty);
-      elements.hudDifficulty.textContent = diffLabel;
+      elements.hudDifficulty.textContent = cfg ? cfg.difficultyLabel : "Very Easy";
       if (elements.hudDifficultyStat && cfg) {
-        elements.hudDifficultyStat.dataset.tier = cfg.difficultyTier || "medium";
+        elements.hudDifficultyStat.dataset.tier = cfg.difficultyTier || "very-easy";
       }
     }
     if (elements.menuHighscoreInfo) {
@@ -1542,7 +1523,6 @@
     syncSessionActivity();
     const activeCfg = scoring ? scoring.getLevelConfig() : null;
     if (goalkeeper) {
-      goalkeeper.setDifficulty(gameState.settings.difficulty);
       applyLevelToGoalkeeper(activeCfg);
       goalkeeper.reset();
     } else {
@@ -1763,17 +1743,6 @@
     }
   }
 
-  function setDifficulty(difficulty) {
-    if (!DIFFICULTIES.includes(difficulty)) {
-      return;
-    }
-    gameState.settings.difficulty = difficulty;
-    saveSettings();
-    applySettings();
-    playSfx("playClick");
-    dispatchGameInput("difficulty", { difficulty });
-  }
-
   function toggleHints() {
     gameState.settings.showHints = !gameState.settings.showHints;
     saveSettings();
@@ -1798,7 +1767,7 @@
             action,
             screen: gameState.screen,
             zone: gameState.selectedZone,
-            difficulty: gameState.settings.difficulty,
+            difficulty: scoring ? scoring.getLevelConfig().difficultyLabel : "Very Easy",
             input: gameState.primaryInput,
             device: gameState.device,
             orientation: gameState.orientation,
@@ -2076,11 +2045,6 @@
     if (elements.errorToastClose) {
       elements.errorToastClose.addEventListener("click", hideErrorMessage);
     }
-    elements.difficultyButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        setDifficulty(btn.dataset.difficulty);
-      });
-    });
     if (elements.settingHintsToggle) {
       elements.settingHintsToggle.addEventListener("click", toggleHints);
     }
@@ -2630,7 +2594,9 @@
         gameState.keeperPosition = info.direction;
       },
     });
-    goalkeeper.setDifficulty(gameState.settings.difficulty);
+    if (scoring) {
+      goalkeeper.setLevelModifier(scoring.getLevelConfig());
+    }
   }
 
   function initScoring() {
@@ -2926,7 +2892,6 @@
     toggleMusic,
     setVolume,
     setMusicVolume,
-    setDifficulty,
     showErrorMessage,
     toggleHints,
     resetSettings,

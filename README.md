@@ -96,4 +96,4 @@ No build step or package installation is required.
 - Tested via automated syntax, DOM ID, CSS balance, and core logic test suites.
 - Supports modern desktop & mobile browsers (Chrome, Edge, Firefox, Safari / Android WebView) with `-webkit-backdrop-filter` fallbacks and touch-callout suppression.
 - Audio unlocks automatically on your first click/tap/keypress to comply with browser autoplay policies.
-- High score, SFX/Music toggles, volumes, difficulty preference, and hint visibility persist in `localStorage`.
+- High score, SFX/Music toggles, volumes, and hint visibility persist in `localStorage`. Difficulty scales automatically per level (`Very Easy` → `Master`).

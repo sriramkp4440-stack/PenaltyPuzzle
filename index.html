@@ -110,7 +110,7 @@
         </div>
         <div class="hud-stat hud-stat-difficulty">
           <span class="hud-label">Mode</span>
-          <span id="hud-difficulty" class="hud-value hud-value-sm">Normal</span>
+          <span id="hud-difficulty" class="hud-value hud-value-sm">Very Easy</span>
         </div>
       </div>
 
@@ -633,7 +633,7 @@
         <div class="menu-footer-meta">
           <span id="menu-device-info" class="menu-meta-pill">Desktop · Landscape</span>
           <span id="menu-highscore-info" class="menu-meta-pill">Best: 0</span>
-          <span id="menu-difficulty-info" class="menu-meta-pill">Mode: Normal</span>
+          <span id="menu-difficulty-info" class="menu-meta-pill">10 Levels · 3 Chances · 3:00</span>
         </div>
       </div>
     </section>
@@ -772,15 +772,6 @@
             </div>
           </div>
 
-          <div class="setting-row setting-row-stack">
-            <span class="setting-title">Difficulty</span>
-            <div class="segmented-control" role="group" aria-label="Difficulty level">
-              <button type="button" class="segment-btn" data-difficulty="easy" aria-pressed="false">Easy</button>
-              <button type="button" class="segment-btn is-active" data-difficulty="normal" aria-pressed="true">Normal</button>
-              <button type="button" class="segment-btn" data-difficulty="hard" aria-pressed="false">Hard</button>
-            </div>
-          </div>
-
           <div class="setting-row">
             <div class="setting-text">
               <span class="setting-title">Key &amp; Zone Hints</span>
@@ -795,6 +786,14 @@
             >
               On
             </button>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-text">
+              <span class="setting-title">Level Difficulty</span>
+              <span class="setting-desc">Increases automatically every level (3 chances · 3:00 base)</span>
+            </div>
+            <span class="auto-difficulty-pill">Auto</span>
           </div>
         </div>
 
