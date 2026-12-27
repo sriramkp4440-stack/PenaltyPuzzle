@@ -161,8 +161,12 @@ body.gameplay-active {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 75% 42% at 50% 24%, rgba(56, 189, 248, 0.2), transparent 65%),
-    linear-gradient(180deg, var(--night-top) 0%, var(--night-mid) 36%, var(--night-horizon) 52%, var(--pitch-deep) 52.5%, #0c3d1f 100%);
+    radial-gradient(circle at 18% 10%, rgba(255, 255, 255, 0.5) 1px, transparent 1.6px),
+    radial-gradient(circle at 62% 7%, rgba(255, 255, 255, 0.42) 1px, transparent 1.5px),
+    radial-gradient(circle at 84% 12%, rgba(226, 232, 240, 0.45) 1px, transparent 1.6px),
+    radial-gradient(ellipse 82% 46% at 50% 24%, rgba(56, 189, 248, 0.24), transparent 66%),
+    radial-gradient(ellipse 55% 26% at 50% 50%, rgba(254, 243, 199, 0.14), transparent 72%),
+    linear-gradient(180deg, var(--night-top) 0%, var(--night-mid) 36%, var(--night-horizon) 52%, var(--pitch-deep) 52.5%, #0a361b 100%);
 }
 
 /* Floodlights */
@@ -807,16 +811,23 @@ body.gameplay-active {
   bottom: 0;
   height: 58%;
   background:
-    radial-gradient(ellipse 68% 48% at 50% 62%, rgba(255, 250, 200, 0.16) 0%, transparent 72%),
-    radial-gradient(ellipse 92% 72% at 50% 100%, rgba(3, 18, 9, 0.42) 0%, transparent 65%),
+    radial-gradient(ellipse 68% 48% at 50% 62%, rgba(255, 250, 200, 0.2) 0%, transparent 72%),
+    radial-gradient(ellipse 92% 72% at 50% 100%, rgba(2, 14, 7, 0.48) 0%, transparent 64%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.025) 0 2px,
+      transparent 2px 6px
+    ),
     repeating-linear-gradient(
       90deg,
       rgba(255, 255, 255, 0.06) 0 10%,
-      rgba(0, 0, 0, 0.05) 10% 20%
+      rgba(0, 0, 0, 0.055) 10% 20%
     ),
     linear-gradient(180deg, var(--pitch-mid) 0%, var(--pitch-bright) 58%, var(--pitch-deep) 100%);
-  border-top: 2px solid rgba(255, 255, 255, 0.45);
-  box-shadow: inset 0 28px 46px rgba(4, 24, 12, 0.28);
+  border-top: 2px solid rgba(255, 255, 255, 0.48);
+  box-shadow:
+    inset 0 28px 46px rgba(4, 24, 12, 0.3),
+    inset 0 -14px 28px rgba(2, 12, 6, 0.28);
 }
 
 .pitch-markings {
