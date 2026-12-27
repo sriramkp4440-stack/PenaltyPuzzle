@@ -211,48 +211,88 @@
     }
 
     const start = ctx.currentTime + (delay || 0);
-    const dur = duration || 0.42;
-    const peakGain = Math.max(0.0001, 0.13 * volume);
+    const dur = duration || 0.48;
+    const peakGain = Math.max(0.0001, 0.11 * volume);
 
-    // Carrier tone (bright referee whistle)
-    const osc = ctx.createOscillator();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(2680, start);
-    osc.frequency.linearRampToValueAtTime(2740, start + dur * 0.25);
-    osc.frequency.linearRampToValueAtTime(2640, start + dur);
+    // Dual-harmonic beating pea-whistle oscillators for realistic metallic trill
+    [2640, 2728].forEach((baseFreq, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = idx === 0 ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(baseFreq - 70, start);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq + 55, start + 0.04);
+      osc.frequency.linearRampToValueAtTime(baseFreq + 20, start + dur * 0.8);
+      osc.frequency.linearRampToValueAtTime(baseFreq - 60, start + dur);
 
-    // Pea-whistle LFO trill (~36 Hz warble)
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    lfo.type = "sine";
-    lfo.frequency.setValueAtTime(36, start);
-    lfoGain.gain.setValueAtTime(115, start);
-    lfo.connect(lfoGain);
-    lfoGain.connect(osc.frequency);
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.type = "sine";
+      lfo.frequency.setValueAtTime(34 + idx * 3, start);
+      lfoGain.gain.setValueAtTime(118, start);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
 
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0.0001, start);
-    env.gain.linearRampToValueAtTime(peakGain, start + 0.018);
-    env.gain.setValueAtTime(peakGain * 0.92, start + dur * 0.8);
-    env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      const env = ctx.createGain();
+      const g = idx === 0 ? peakGain : peakGain * 0.45;
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(g, start + 0.014);
+      env.gain.setValueAtTime(g * 0.9, start + dur * 0.82);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
 
-    osc.connect(env);
-    env.connect(ctx.destination);
+      osc.connect(env);
+      env.connect(ctx.destination);
 
-    lfo.start(start);
-    osc.start(start);
-    lfo.stop(start + dur + 0.03);
-    osc.stop(start + dur + 0.03);
+      lfo.start(start);
+      osc.start(start);
+      lfo.stop(start + dur + 0.03);
+      osc.stop(start + dur + 0.03);
+    });
 
-    // Subtle airy breath hiss through whistle slot
+    // Sharp tongue-attack breath puff through whistle mouthpiece
     playNoise({
       filterType: "bandpass",
-      freq: 2700,
-      q: 3.2,
+      freq: 2900,
+      q: 2.2,
+      duration: 0.05,
+      gain: 0.09,
+      attack: 0.003,
+      delay: delay || 0,
+    });
+    playNoise({
+      filterType: "bandpass",
+      freq: 2680,
+      q: 3.4,
       duration: dur,
-      gain: 0.035,
+      gain: 0.038,
       attack: 0.015,
       delay: delay || 0,
+    });
+  }
+
+  function playCheer(delay, duration) {
+    if (!enabled || volume <= 0) {
+      return;
+    }
+    const baseDelay = delay || 0;
+    const dur = duration || 1.5;
+
+    // Multi-band vocal-formant stadium audience roar ("OHH / AAH / YEAH")
+    const formants = [
+      { freq: 480, endFreq: 690, q: 1.8, gain: 0.14, attack: 0.16 },
+      { freq: 980, endFreq: 1380, q: 2.1, gain: 0.12, attack: 0.22 },
+      { freq: 1850, endFreq: 2450, q: 2.4, gain: 0.075, attack: 0.28 },
+      { freq: 3400, endFreq: 2800, q: 1.2, gain: 0.035, attack: 0.34 },
+    ];
+    formants.forEach((f, idx) => {
+      playNoise({
+        filterType: "bandpass",
+        freq: f.freq,
+        endFreq: f.endFreq,
+        q: f.q,
+        duration: dur - idx * 0.06,
+        gain: f.gain,
+        attack: f.attack,
+        delay: baseDelay + idx * 0.025,
+      });
     });
   }
 
@@ -261,51 +301,58 @@
       return;
     }
     const baseDelay = delay || 0;
-    const count = Math.min(28, Math.max(6, Number(clapCount) || 18));
+    const count = Math.min(36, Math.max(10, Number(clapCount) || 28));
 
-    // Layered crowd hand-claps with randomized timing, pitch, and snap
+    // Realistic multi-snap applause (each human clap = tight double transient + hollow palm tail)
     for (let i = 0; i < count; i += 1) {
       const progress = i / count;
-      const offset = baseDelay + progress * 0.95 + (Math.random() - 0.5) * 0.04;
-      const freq = 1150 + Math.random() * 820;
-      const dur = 0.045 + Math.random() * 0.04;
-      // Swell slightly in the middle of the applause, then taper off
-      const envelope = 0.45 + Math.sin(progress * Math.PI) * 0.55;
+      const clusterJitter = Math.sin(i * 2.1) * 0.035 + (Math.random() - 0.5) * 0.045;
+      const offset = Math.max(0, baseDelay + progress * 1.38 + clusterJitter);
+      const baseFreq = 1050 + Math.random() * 980;
+      const swell = 0.42 + Math.sin(progress * Math.PI) * 0.58;
+      const snapGain = (0.075 + Math.random() * 0.055) * swell;
+
+      // Primary palm transient
       playNoise({
         filterType: "bandpass",
-        freq,
-        endFreq: freq * 0.65,
-        q: 1.5 + Math.random() * 1.1,
-        duration: dur,
-        gain: (0.095 + Math.random() * 0.06) * envelope,
-        attack: 0.003,
-        delay: Math.max(0, offset),
+        freq: baseFreq,
+        endFreq: baseFreq * 0.58,
+        q: 1.3 + Math.random() * 1.2,
+        duration: 0.036 + Math.random() * 0.026,
+        gain: snapGain,
+        attack: 0.002,
+        delay: offset,
       });
+
+      // Micro double-snap (cupped-hand reflection 7–13ms later)
+      if (i % 2 === 0) {
+        playNoise({
+          filterType: "bandpass",
+          freq: baseFreq * 0.88,
+          endFreq: baseFreq * 0.5,
+          q: 1.6,
+          duration: 0.032,
+          gain: snapGain * 0.65,
+          attack: 0.002,
+          delay: offset + 0.007 + Math.random() * 0.006,
+        });
+      }
     }
   }
 
   function playGoal() {
     playNet();
-    // Referee goal whistle shortly after ball hits the net
-    playWhistle(0.08, 0.44);
-    // Stadium crowd roar swell
-    playNoise({
-      filterType: "lowpass",
-      freq: 620,
-      endFreq: 1450,
-      q: 0.7,
-      duration: 1.15,
-      gain: 0.16,
-      attack: 0.18,
-      delay: 0.04,
-    });
-    // Crowd applause / clapping volley
-    playClaps(0.18, 20);
+    // Dual-harmonic referee goal whistle right after net impact
+    playWhistle(0.07, 0.5);
+    // Vocal-formant stadium audience cheering eruption
+    playCheer(0.05, 1.55);
+    // Multi-snap crowd applause / clapping volley
+    playClaps(0.16, 30);
     // Celebratory goal fanfare chord
-    playTone({ type: "triangle", freq: 523.25, duration: 0.22, gain: 0.16, delay: 0.06 });
-    playTone({ type: "triangle", freq: 659.25, duration: 0.24, gain: 0.16, delay: 0.14 });
-    playTone({ type: "triangle", freq: 783.99, duration: 0.36, gain: 0.18, delay: 0.22 });
-    playTone({ type: "sine", freq: 1046.5, duration: 0.48, gain: 0.13, delay: 0.3 });
+    playTone({ type: "triangle", freq: 523.25, duration: 0.22, gain: 0.14, delay: 0.06 });
+    playTone({ type: "triangle", freq: 659.25, duration: 0.24, gain: 0.14, delay: 0.14 });
+    playTone({ type: "triangle", freq: 783.99, duration: 0.36, gain: 0.16, delay: 0.22 });
+    playTone({ type: "sine", freq: 1046.5, duration: 0.48, gain: 0.12, delay: 0.3 });
   }
 
   function playSave() {
@@ -606,6 +653,7 @@
     playKick,
     playNet,
     playWhistle,
+    playCheer,
     playClaps,
     playGoal,
     playSave,
