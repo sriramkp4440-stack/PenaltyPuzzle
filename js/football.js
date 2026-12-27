@@ -54,6 +54,8 @@
       aimY: 0.36,
       zone: null,
       power: DEFAULT_POWER,
+      spin: 0, // -1 left curl | 0 straight | 1 right curl
+      wind: 0, // lateral wind drift (-1..1) set by level
       isShooting: false,
       isDragging: false,
       isCharging: false,
@@ -137,13 +139,28 @@
 
     function getCurveControlPoint(startX, startY, targetX, targetY, power) {
       const dx = targetX - startX;
-      // Subtle bend away from center + realistic vertical arc based on power
-      const sideCurve = dx * 0.16;
+      // Combine natural angle bend + player spin/curl + level wind drift
+      const spinOffset = (state.spin || 0) * 115;
+      const windOffset = (state.wind || 0) * 42;
+      const sideCurve = dx * 0.14 + spinOffset + windOffset;
       const arcBoost = 42 + (100 - power) * 0.7;
       return {
         cx: startX + dx * 0.52 + sideCurve,
         cy: Math.min(startY, targetY) - arcBoost,
       };
+    }
+
+    function setSpin(spinValue) {
+      const v = Number(spinValue);
+      state.spin = v < 0 ? -1 : v > 0 ? 1 : 0;
+      renderTrajectory();
+      return state.spin;
+    }
+
+    function setWind(windValue) {
+      state.wind = clamp(Number(windValue) || 0, -1, 1);
+      renderTrajectory();
+      return state.wind;
     }
 
     function evalQuadratic(t, p0, p1, p2) {
@@ -473,8 +490,8 @@
       const powerRatio = (shotPower - MIN_POWER) / (MAX_POWER - MIN_POWER);
       const durationMs = prefersReducedMotion ? 80 : Math.round(780 - powerRatio * 360);
       const startTime = performance.now();
-      const spinDir = state.aimX < 0.5 ? -1 : 1;
-      const totalSpinDeg = spinDir * (260 + powerRatio * 340);
+      const spinDir = state.spin !== 0 ? state.spin : state.aimX < 0.5 ? -1 : 1;
+      const totalSpinDeg = spinDir * (260 + powerRatio * 340 + (state.spin !== 0 ? 220 : 0));
 
       function scheduleReset(delayMs) {
         resetTimerId = window.setTimeout(() => {
@@ -680,6 +697,8 @@
       setAimPoint,
       setZone,
       setPower,
+      setSpin,
+      setWind,
       adjustPower,
       startPowerCharge,
       stopPowerCharge,

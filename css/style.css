@@ -1775,6 +1775,43 @@ body.gameplay-active {
   outline-offset: 3px;
 }
 
+/* Shot Spin / Curl Controls */
+.spin-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.spin-btn {
+  min-width: 32px;
+  min-height: 28px;
+  padding: 0 0.35rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 36, 44, 0.85);
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.spin-btn.is-active,
+.spin-btn[aria-pressed="true"] {
+  background: rgba(245, 197, 66, 0.24);
+  border-color: var(--gold-light);
+  color: var(--gold-light);
+  box-shadow: 0 0 8px rgba(245, 197, 66, 0.35);
+}
+
+.spin-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .controls-buttons-row {
   display: flex;
   flex-wrap: wrap;

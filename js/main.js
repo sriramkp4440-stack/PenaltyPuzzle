@@ -276,6 +276,7 @@
     elements.powerSlider = document.getElementById("power-slider");
     elements.powerFill = document.getElementById("power-fill");
     elements.powerValue = document.getElementById("power-value");
+    elements.spinButtons = Array.from(document.querySelectorAll(".spin-btn[data-spin]"));
   }
 
   function detectDeviceType() {
@@ -1285,6 +1286,21 @@
     }
   }
 
+  function setShotSpin(spinVal) {
+    const normalized = Number(spinVal) < 0 ? -1 : Number(spinVal) > 0 ? 1 : 0;
+    if (football && typeof football.setSpin === "function") {
+      football.setSpin(normalized);
+    }
+    if (elements.spinButtons) {
+      elements.spinButtons.forEach((btn) => {
+        const active = Number(btn.dataset.spin) === normalized;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
+    playSfx("playClick");
+  }
+
   function formatShotLabel(shot) {
     if (!shot) {
       return "Shot fired!";
@@ -2194,6 +2210,14 @@
       });
     }
 
+    if (elements.spinButtons) {
+      elements.spinButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setShotSpin(btn.dataset.spin);
+        });
+      });
+    }
+
     if (elements.shootButton) {
       elements.shootButton.addEventListener("pointerdown", () => {
         if (gameState.screen !== "game" || gameState.activeModal) {
@@ -2490,6 +2514,12 @@
         if (football) {
           football.adjustPower(-5);
         }
+      } else if (key === "z") {
+        setShotSpin(-1);
+      } else if (key === "x") {
+        setShotSpin(0);
+      } else if (key === "c") {
+        setShotSpin(1);
       } else if (key === " " || key === "enter") {
         if (targetTag === "BUTTON") {
           setActiveInput("keyboard");
