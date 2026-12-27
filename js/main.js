@@ -170,6 +170,7 @@
     elements.outcomeBanner = document.getElementById("outcome-banner");
     elements.outcomeTitle = document.getElementById("outcome-title");
     elements.outcomeSubtitle = document.getElementById("outcome-subtitle");
+    elements.lastShotPin = document.getElementById("last-shot-pin");
     elements.hudHomeButton = document.getElementById("hud-home-btn");
     elements.hudPauseButton = document.getElementById("hud-pause-btn");
     elements.pauseCountBadge = document.getElementById("pause-count-badge");
@@ -1264,6 +1265,29 @@
     elements.outcomeBanner.classList.add("is-visible");
   }
 
+  function updateLastShotPin(shot, outcome) {
+    const pin = elements.lastShotPin;
+    const goalZones = elements.goalZonesContainer;
+    const goalStage = document.querySelector(".goal-stage");
+    if (!pin || !goalZones || !goalStage || !shot) {
+      return;
+    }
+    const stageRect = goalStage.getBoundingClientRect();
+    const zoneRect = goalZones.getBoundingClientRect();
+    const relX = zoneRect.left - stageRect.left + Math.min(0.96, Math.max(0.04, shot.aimX)) * zoneRect.width;
+    const relY = zoneRect.top - stageRect.top + Math.min(0.94, Math.max(0.04, shot.aimY)) * zoneRect.height;
+    pin.style.left = relX.toFixed(1) + "px";
+    pin.style.top = relY.toFixed(1) + "px";
+    pin.dataset.outcome = outcome || "goal";
+    pin.classList.add("is-visible");
+  }
+
+  function clearLastShotPin() {
+    if (elements.lastShotPin) {
+      elements.lastShotPin.classList.remove("is-visible");
+    }
+  }
+
   function hideOutcomeBanner() {
     if (!elements.outcomeBanner) {
       return;
@@ -1908,6 +1932,7 @@
     }
     clearShootChargeState();
     hideOutcomeBanner();
+    clearLastShotPin();
     gameState.selectedZone = null;
     if (football) {
       football.reset(true);
@@ -2746,6 +2771,7 @@
         }
 
         updateHud();
+        updateLastShotPin(shot, record.outcome);
 
         if (record.outcome === "miss") {
           pulseElement(elements.hudFailed);

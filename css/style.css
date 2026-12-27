@@ -1414,6 +1414,35 @@ body.gameplay-active {
   border-color: rgba(148, 163, 184, 0.45);
 }
 
+/* Ghost pin showing exact landing point of the previous shot */
+.last-shot-pin {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: rgba(74, 222, 128, 0.72);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.65);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.last-shot-pin.is-visible {
+  opacity: 0.85;
+}
+
+.last-shot-pin[data-outcome="save"] {
+  background: rgba(56, 189, 248, 0.82);
+}
+
+.last-shot-pin[data-outcome="block"],
+.last-shot-pin[data-outcome="miss"] {
+  background: rgba(251, 113, 133, 0.82);
+}
+
 /* Exact Aim Crosshair & Impact Ring */
 .aim-reticle {
   --reticle-color: #fde047;
