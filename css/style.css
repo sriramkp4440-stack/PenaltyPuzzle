@@ -169,6 +169,28 @@ body.gameplay-active {
     linear-gradient(180deg, var(--night-top) 0%, var(--night-mid) 36%, var(--night-horizon) 52%, var(--pitch-deep) 52.5%, #0a361b 100%);
 }
 
+/* Floodlight Celebration Flash on Goals */
+.stadium-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 25%, rgba(254, 240, 138, 0.42), rgba(74, 222, 128, 0.14) 55%, transparent 80%);
+}
+
+.stadium-flash.is-flashing {
+  animation: goal-strobe 0.9s ease-out forwards;
+}
+
+@keyframes goal-strobe {
+  0% { opacity: 0; }
+  12% { opacity: 0.95; }
+  28% { opacity: 0.25; }
+  45% { opacity: 0.8; }
+  100% { opacity: 0; }
+}
+
 /* Floodlights */
 .floodlight {
   position: absolute;
@@ -2899,7 +2921,8 @@ body.gameplay-active {
   .kick-burst.is-active,
   .confetti-piece,
   .ball-anchor[data-in-flight="false"] .soccer-ball,
-  .game-container.camera-shake {
+  .game-container.camera-shake,
+  .stadium-flash.is-flashing {
     animation: none;
   }
 

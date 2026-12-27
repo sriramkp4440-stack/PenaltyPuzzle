@@ -138,6 +138,7 @@
 
   function cacheElements() {
     elements.app = document.getElementById("app");
+    elements.stadiumFlash = document.getElementById("stadium-flash");
     elements.srAnnouncer = document.getElementById("sr-announcer");
     elements.errorToast = document.getElementById("error-toast");
     elements.errorToastText = document.getElementById("error-toast-text");
@@ -639,6 +640,21 @@
     elements.gameContainer.classList.remove("camera-shake");
     void elements.gameContainer.offsetWidth;
     elements.gameContainer.classList.add("camera-shake");
+  }
+
+  function triggerStadiumFlash() {
+    if (!elements.stadiumFlash) {
+      return;
+    }
+    const reduced =
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      return;
+    }
+    elements.stadiumFlash.classList.remove("is-flashing");
+    void elements.stadiumFlash.offsetWidth;
+    elements.stadiumFlash.classList.add("is-flashing");
   }
 
   function clearConfetti() {
@@ -2732,6 +2748,7 @@
             triggerCameraShake();
           }
           playSfx("playGoal");
+          triggerStadiumFlash();
           spawnConfetti(record.streak >= 3 ? 28 : 18);
           const tagText = record.tags.length ? record.tags.join(" · ") : "Back of the Net!";
           showOutcomeBanner("goal", "GOAL!", tagText + " (+" + record.pointsEarned + ")");
