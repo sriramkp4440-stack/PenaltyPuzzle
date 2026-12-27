@@ -784,6 +784,9 @@
         elements.streakBadge.textContent = "Streak x" + scoring.state.streak;
       }
     }
+    if (elements.app) {
+      elements.app.dataset.hotStreak = String(scoring.state.streak >= 3);
+    }
     if (elements.carryBonusBadge) {
       const carried = scoring.state.accumulatedBonusSeconds || 0;
       elements.carryBonusBadge.hidden = carried <= 0;

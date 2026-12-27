@@ -1647,6 +1647,19 @@ body.gameplay-active {
   filter: drop-shadow(0 0 18px rgba(251, 113, 133, 0.85));
 }
 
+.app[data-hot-streak="true"] .ball-anchor .soccer-ball {
+  filter:
+    drop-shadow(0 0 12px rgba(251, 146, 60, 0.92))
+    drop-shadow(0 0 24px rgba(250, 204, 21, 0.65));
+}
+
+.app[data-hot-streak="true"] .game-container {
+  border-color: rgba(251, 146, 60, 0.72);
+  box-shadow:
+    inset 0 0 28px rgba(251, 146, 60, 0.22),
+    0 16px 36px rgba(0, 0, 0, 0.48);
+}
+
 @keyframes ball-ready-pulse {
   0%, 100% {
     transform: scale(1);
