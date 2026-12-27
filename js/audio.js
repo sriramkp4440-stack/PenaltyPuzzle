@@ -340,7 +340,52 @@
     }
   }
 
+  const customBuffers = {};
+
+  function registerSoundBuffer(name, url) {
+    if (!name || !url || typeof fetch !== "function") {
+      return Promise.resolve(false);
+    }
+    const ctx = ensureContext();
+    if (!ctx) {
+      return Promise.resolve(false);
+    }
+    return fetch(url)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((data) => (data ? ctx.decodeAudioData(data) : null))
+      .then((decoded) => {
+        if (decoded) {
+          customBuffers[name] = decoded;
+          return true;
+        }
+        return false;
+      })
+      .catch(() => false);
+  }
+
+  function playCustomBuffer(name, gainMult, delay) {
+    const buffer = customBuffers[name];
+    if (!buffer || !enabled || volume <= 0) {
+      return false;
+    }
+    const ctx = ensureContext();
+    if (!ctx) {
+      return false;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const gainNode = ctx.createGain();
+    gainNode.gain.setValueAtTime(Math.max(0.0001, (gainMult || 1) * volume), ctx.currentTime + (delay || 0));
+    source.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    source.start(ctx.currentTime + (delay || 0));
+    return true;
+  }
+
   function playGoal() {
+    if (playCustomBuffer("goal", 1, 0)) {
+      return;
+    }
     playNet();
     // Dual-harmonic referee goal whistle right after net impact
     playWhistle(0.07, 0.5);
@@ -356,6 +401,9 @@
   }
 
   function playSave() {
+    if (playCustomBuffer("save", 1, 0)) {
+      return;
+    }
     // Punchy leather glove slap
     playNoise({
       filterType: "bandpass",
@@ -684,6 +732,10 @@
       return { enabled, volume, musicEnabled, musicVolume };
     },
     unlock: ensureContext,
+    registerSoundBuffer,
+    hasCustomBuffer(name) {
+      return Boolean(customBuffers[name]);
+    },
     playClick,
     playAim,
     playStart,
