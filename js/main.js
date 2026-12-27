@@ -20,6 +20,15 @@
     "Spacebar",
   ]);
 
+  const PRO_TIPS = [
+    "Tip: Use Left Curl (Z) or Right Curl (C) to bend around blockers!",
+    "Tip: Clear any level in 1:30 or less to earn +1:00 cumulative bonus time.",
+    "Tip: Watch the wind indicator on Levels 5–10 before taking your shot.",
+    "Tip: Hold Shoot or Space to charge shot power dynamically.",
+    "Tip: Aim top corner with 86%+ power for maximum bonus points.",
+    "Tip: Press P anytime to pause (max 5 pauses per session).",
+  ];
+
   const DEFAULT_SETTINGS = {
     soundEnabled: true,
     volume: 70,
@@ -152,6 +161,7 @@
     elements.menuDeviceInfo = document.getElementById("menu-device-info");
     elements.menuHighscoreInfo = document.getElementById("menu-highscore-info");
     elements.menuDifficultyInfo = document.getElementById("menu-difficulty-info");
+    elements.menuProTip = document.getElementById("menu-pro-tip");
 
     elements.hudLevel = document.getElementById("hud-level");
     elements.hudScore = document.getElementById("hud-score");
@@ -2987,6 +2997,26 @@
     updatePowerUI(football.state.power);
   }
 
+  function startTipRotator() {
+    if (!elements.menuProTip || !PRO_TIPS.length) {
+      return;
+    }
+    let idx = 0;
+    window.setInterval(() => {
+      if (gameState.screen !== "menu" || document.hidden) {
+        return;
+      }
+      idx = (idx + 1) % PRO_TIPS.length;
+      elements.menuProTip.style.opacity = "0";
+      window.setTimeout(() => {
+        if (elements.menuProTip) {
+          elements.menuProTip.textContent = PRO_TIPS[idx];
+          elements.menuProTip.style.opacity = "1";
+        }
+      }, 220);
+    }, 5000);
+  }
+
   function initGame() {
     cacheElements();
     gameState.settings = loadSettings();
@@ -3002,6 +3032,7 @@
     updateViewportState();
     applySettings();
     updateSelectionUI();
+    startTipRotator();
 
     bindScrollPrevention();
     bindMenuAndHudControls();

@@ -2098,6 +2098,17 @@ body.gameplay-active {
   line-height: 1.35;
 }
 
+.menu-pro-tip {
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  background: rgba(245, 197, 66, 0.12);
+  border: 1px solid rgba(245, 197, 66, 0.28);
+  color: #fde68a;
+  font-size: clamp(0.7rem, 1.3vw, 0.78rem);
+  font-weight: 600;
+  transition: opacity 0.25s ease;
+}
+
 .menu-actions {
   width: 100%;
   display: flex;
