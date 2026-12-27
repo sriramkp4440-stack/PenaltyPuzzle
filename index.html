@@ -756,6 +756,14 @@
             >
               Settings
             </button>
+            <button
+              type="button"
+              id="stats-btn"
+              class="menu-btn menu-btn-secondary"
+              data-action="stats"
+            >
+              Stats
+            </button>
           </div>
 
           <div class="menu-secondary-row">
@@ -1280,6 +1288,52 @@
       </div>
     </div>
 
+    <!-- Career Stats & Achievements Modal -->
+    <div
+      id="stats-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="stats-modal-title"
+      hidden
+    >
+      <div class="modal-card modal-card-compact">
+        <span class="level-result-badge">Career Record</span>
+        <h2 id="stats-modal-title">Stats &amp; Trophies</h2>
+        <div class="summary-grid">
+          <div class="summary-stat">
+            <span class="summary-label">Goals</span>
+            <span id="stat-goals" class="summary-value summary-green">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Accuracy</span>
+            <span id="stat-accuracy" class="summary-value">0%</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Best Streak</span>
+            <span id="stat-streak" class="summary-value summary-gold">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">High Level</span>
+            <span id="stat-level" class="summary-value">1</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Clean Sheets</span>
+            <span id="stat-cleans" class="summary-value summary-cyan">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-label">Wins</span>
+            <span id="stat-wins" class="summary-value summary-gold">0</span>
+          </div>
+        </div>
+        <div id="achievements-grid" class="achievements-grid" aria-label="Achievements"></div>
+        <div class="modal-actions">
+          <button type="button" id="stats-reset-btn" class="menu-btn menu-btn-secondary modal-btn">Clear Stats</button>
+          <button type="button" id="stats-close-btn" class="menu-btn menu-btn-primary modal-btn">Close</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Exit / Return Modal -->
     <div
       id="exit-modal"
@@ -1331,6 +1385,7 @@
   <script src="js/goalkeeper.js"></script>
   <script src="js/challenges.js"></script>
   <script src="js/scoring.js"></script>
+  <script src="js/stats.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

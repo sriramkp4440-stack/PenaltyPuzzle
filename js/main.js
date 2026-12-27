@@ -63,6 +63,7 @@
   let goalkeeper = null;
   let challenges = null;
   let scoring = null;
+  let careerStats = null;
   let levelTimer = null;
   let sessionMonitor = null;
   let levelModalTimerId = null;
@@ -182,6 +183,17 @@
     elements.playButton = document.getElementById("play-btn");
     elements.instructionsButton = document.getElementById("instructions-btn");
     elements.settingsButton = document.getElementById("settings-btn");
+    elements.statsButton = document.getElementById("stats-btn");
+    elements.statsModal = document.getElementById("stats-modal");
+    elements.statGoals = document.getElementById("stat-goals");
+    elements.statAccuracy = document.getElementById("stat-accuracy");
+    elements.statStreak = document.getElementById("stat-streak");
+    elements.statLevel = document.getElementById("stat-level");
+    elements.statCleans = document.getElementById("stat-cleans");
+    elements.statWins = document.getElementById("stat-wins");
+    elements.achievementsGrid = document.getElementById("achievements-grid");
+    elements.statsResetButton = document.getElementById("stats-reset-btn");
+    elements.statsCloseButton = document.getElementById("stats-close-btn");
     elements.menuSoundButton = document.getElementById("menu-sound-btn");
     elements.exitButton = document.getElementById("exit-btn");
 
@@ -1453,6 +1465,9 @@
     if (name === "restart-confirm") {
       return elements.restartConfirmModal;
     }
+    if (name === "stats") {
+      return elements.statsModal;
+    }
     return null;
   }
 
@@ -1467,6 +1482,7 @@
       elements.pauseModal,
       elements.sessionExpiredModal,
       elements.restartConfirmModal,
+      elements.statsModal,
     ].forEach((modal) => {
       if (modal) {
         modal.hidden = true;
@@ -1668,6 +1684,35 @@
   function openInstructions(opener) {
     playSfx("playClick");
     openModal("instructions", opener || elements.instructionsButton, elements.instructionsBackButton);
+  }
+
+  function updateStatsUI() {
+    if (!careerStats) {
+      return;
+    }
+    const s = careerStats.getStats();
+    if (elements.statGoals) elements.statGoals.textContent = String(s.goals);
+    if (elements.statAccuracy) elements.statAccuracy.textContent = careerStats.getAccuracy() + "%";
+    if (elements.statStreak) elements.statStreak.textContent = String(s.bestStreak);
+    if (elements.statLevel) elements.statLevel.textContent = String(s.highestLevel);
+    if (elements.statCleans) elements.statCleans.textContent = String(s.cleanSheets);
+    if (elements.statWins) elements.statWins.textContent = String(s.wins);
+
+    if (elements.achievementsGrid) {
+      elements.achievementsGrid.innerHTML = "";
+      careerStats.getAchievements().forEach((a) => {
+        const chip = document.createElement("div");
+        chip.className = "achievement-chip" + (a.unlocked ? " is-unlocked" : "");
+        chip.textContent = a.icon + " " + a.label;
+        elements.achievementsGrid.appendChild(chip);
+      });
+    }
+  }
+
+  function openStats(opener) {
+    playSfx("playClick");
+    updateStatsUI();
+    openModal("stats", opener || elements.statsButton, elements.statsCloseButton);
   }
 
   function openSettings(opener) {
@@ -2014,6 +2059,26 @@
     if (elements.settingsButton) {
       elements.settingsButton.addEventListener("click", () => {
         openSettings(elements.settingsButton);
+      });
+    }
+    if (elements.statsButton) {
+      elements.statsButton.addEventListener("click", () => {
+        openStats(elements.statsButton);
+      });
+    }
+    if (elements.statsCloseButton) {
+      elements.statsCloseButton.addEventListener("click", () => {
+        playSfx("playClick");
+        closeAllModals(true);
+      });
+    }
+    if (elements.statsResetButton) {
+      elements.statsResetButton.addEventListener("click", () => {
+        if (careerStats) {
+          careerStats.reset();
+          updateStatsUI();
+          playSfx("playReset");
+        }
       });
     }
     if (elements.menuSoundButton) {
@@ -2697,6 +2762,9 @@
     }
     scoring = window.PenaltyScoring.createTracker();
     syncStateFromScoring();
+    if (window.PenaltyStats) {
+      careerStats = window.PenaltyStats.createManager();
+    }
   }
 
   function initChallenges() {
@@ -2771,6 +2839,10 @@
 
         if (goalkeeper) {
           goalkeeper.markOutcome(record.outcome === "goal" ? "goal" : "save");
+        }
+
+        if (careerStats) {
+          careerStats.recordShotResult(record);
         }
 
         updateHud();
