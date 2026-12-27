@@ -626,6 +626,21 @@
     elements.scorePopup.classList.add("is-floating");
   }
 
+  function triggerCameraShake() {
+    if (!elements.gameContainer) {
+      return;
+    }
+    const reduced =
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      return;
+    }
+    elements.gameContainer.classList.remove("camera-shake");
+    void elements.gameContainer.offsetWidth;
+    elements.gameContainer.classList.add("camera-shake");
+  }
+
   function clearConfetti() {
     confettiTimerIds.forEach((id) => window.clearTimeout(id));
     confettiTimerIds = [];
@@ -2668,6 +2683,7 @@
         if (record.outcome === "miss") {
           pulseElement(elements.hudFailed);
           pulseElement(elements.hudChances);
+          triggerCameraShake();
           playSfx("playPost");
           const label = record.missType === "crossbar" ? "CROSSBAR!" : "OFF THE POST!";
           const chanceMsg =
@@ -2683,6 +2699,7 @@
         } else if (record.outcome === "block") {
           pulseElement(elements.hudFailed);
           pulseElement(elements.hudChances);
+          triggerCameraShake();
           playSfx("playBlock");
           const chanceMsg =
             record.chancesRemaining === 0
@@ -2711,6 +2728,9 @@
         } else {
           pulseElement(elements.hudScore);
           pulseElement(elements.hudGoals);
+          if (shot && shot.power >= 86) {
+            triggerCameraShake();
+          }
           playSfx("playGoal");
           spawnConfetti(record.streak >= 3 ? 28 : 18);
           const tagText = record.tags.length ? record.tags.join(" · ") : "Back of the Net!";
