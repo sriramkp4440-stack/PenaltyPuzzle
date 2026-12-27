@@ -163,6 +163,7 @@
     elements.shotPips = document.getElementById("shot-pips");
     elements.bonusTimer = document.getElementById("bonus-timer");
     elements.carryBonusBadge = document.getElementById("carry-bonus-badge");
+    elements.windBadge = document.getElementById("wind-badge");
     elements.streakBadge = document.getElementById("streak-badge");
     elements.scorePopup = document.getElementById("score-popup");
     elements.confettiLayer = document.getElementById("confetti-layer");
@@ -952,6 +953,25 @@
     }
   }
 
+  function applyWindForLevel(cfg) {
+    const lvl = cfg ? cfg.level : 1;
+    let wind = 0;
+    if (lvl >= 5) {
+      const strength = Math.min(1, 0.25 + (lvl - 5) * 0.15);
+      wind = (Math.random() >= 0.5 ? 1 : -1) * Number(strength.toFixed(2));
+    }
+    if (football && typeof football.setWind === "function") {
+      football.setWind(wind);
+    }
+    if (elements.windBadge) {
+      elements.windBadge.hidden = wind === 0;
+      if (wind !== 0) {
+        const kmh = Math.round(Math.abs(wind) * 14);
+        elements.windBadge.textContent = (wind > 0 ? "→ " : "← ") + kmh + " km/h";
+      }
+    }
+  }
+
   function applyLevelToGoalkeeper(cfg) {
     if (goalkeeper && typeof goalkeeper.setLevelModifier === "function") {
       goalkeeper.setLevelModifier(cfg);
@@ -959,6 +979,7 @@
     if (challenges && typeof challenges.setLevel === "function") {
       challenges.setLevel(cfg);
     }
+    applyWindForLevel(cfg);
   }
 
   function openLevelIntro(cfg) {

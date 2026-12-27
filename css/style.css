@@ -1117,6 +1117,22 @@ body.gameplay-active {
   display: none;
 }
 
+.wind-badge {
+  padding: 0.1rem 0.44rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(203, 213, 225, 0.45);
+  color: #e2e8f0;
+  font-size: 0.63rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+.wind-badge[hidden] {
+  display: none;
+}
+
 .intro-bonus-note {
   font-size: 0.78rem;
   font-weight: 700;
