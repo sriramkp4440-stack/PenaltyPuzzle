@@ -12,7 +12,9 @@ A responsive, cross-device **penalty shootout puzzle game** built with pure HTML
 - **3:00 Timer & Cumulative Speed Bonus:** Drift-free monotonic `3:00` countdown per level. Clearing a level in **`≤ 1:30`** earns **`+1:00`** carried forward cumulatively into all subsequent levels (with duplicate-reward protection).
 - **Five-Pause Session Limit:** Pause up to `5` times per session (`P` or HUD Pause icon), freezing timer, goalkeeper, and moving blockers while preserving full state.
 - **30-Minute Background Timeout:** Independent of in-game pauses — leaving an active session in the background for `≥ 30` minutes expires the run and requires restarting from Level 1.
-- **Audio, Music & Animations:** Layered Web Audio SFX (kick, net swish, crowd roar, glove save, post clang, barrier block, whistle, fanfare, button clicks), ambient background music, kick burst puffs, ball squash-and-stretch, motion trails, and confetti bursts.
+- **Audio, Music & Animations:** Dual-harmonic referee **whistle**, multi-snap **crowd clapping**, vocal-formant **audience cheering** on goals, disappointed **crowd groan + sad trombone** on goalie saves, original 118 BPM **stadium football anthem** music, optional custom MP3/WAV loader (`PenaltyAudio.registerSoundBuffer`), camera shake, floodlight flash, confetti, kick puffs, and hot-streak fire aura.
+- **Career Stats & Achievements:** Persistent `localStorage` stats panel (`Stats` button) tracking career goals, accuracy, best streak, highest level, clean sheets, wins, and 6 unlockable trophies.
+- **Advanced Shot Mechanics:** Left/Straight/Right **curl/spin** (`Z`/`X`/`C`), dynamic **wind drift** on Levels `5–10`, last-shot **landing pin**, early-level open-corner hints, and Android **haptic vibration** feedback.
 - **Accessibility & UX:** Persistent `localStorage` settings & high score, restart confirmation dialog, `role="alert"` error toast, modal `Tab` focus trap, screen-reader live announcer, keyboard shortcuts, and `prefers-reduced-motion` support.
 - **Multi-Device Support:** Tailored responsive layouts for **Windows desktop**, **Windows laptop**, **Android smartphones** (portrait & compact/ultra-short landscape), and **Android tablets** with scroll-lock during gameplay.
 
@@ -32,6 +34,7 @@ PenaltyPuzzle/
 │   ├── goalkeeper.js   # Goalkeeper AI, speed tiers, feints, dives, and collision
 │   ├── scoring.js      # 10-level progression, scoring, streaks, chances, and time bonus
 │   ├── session.js      # 30-minute background session timeout monitor
+│   ├── stats.js        # Persistent career statistics and unlockable achievements
 │   ├── timer.js        # Drift-free 3-minute countdown timer with duplicate guard
 │   └── main.js         # UI orchestration, menus, settings, input, and accessibility
 ├── assets/
@@ -63,6 +66,7 @@ No build step or package installation is required.
 | Aim anywhere in goal | Click, tap, or drag inside goal mouth | `A`/`←` (Left), `W`/`↑` (Center), `D`/`→` (Right) |
 | Aim & shoot gesture | Drag/swipe upward from ball or pitch | — |
 | Adjust shot power | Shot Power slider or swipe distance | `Q`/`-` (−5%), `E`/`+` (+5%) |
+| Shot curve / spin | Curve buttons (`↶` / `↑` / `↷`) | `Z` (Left), `X` (Straight), `C` (Right) |
 | Shoot | Tap **Shoot** (or hold to charge) | `Space` / `Enter` (or hold to charge) |
 | Reset target | **Reset** button | `Esc` |
 | Pause / Resume | HUD **Pause** button (`5` max/session) | `P` (`Esc` to resume) |
