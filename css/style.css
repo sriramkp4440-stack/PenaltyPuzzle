@@ -935,6 +935,25 @@ body.gameplay-active {
   color: var(--gold-light);
 }
 
+/* Subtle pulsing open-corner guidance hints on Levels 1–2 */
+.app[data-show-hints="true"][data-open-hint="true"] .goal-zone[data-goal-zone="left"] .zone-reticle,
+.app[data-show-hints="true"][data-open-hint="true"] .goal-zone[data-goal-zone="right"] .zone-reticle {
+  border-color: rgba(134, 239, 172, 0.72);
+  opacity: 0.72;
+  animation: corner-hint-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes corner-hint-pulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.48;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.85;
+  }
+}
+
 /* Goalkeeper */
 .goalkeeper {
   --keeper-lift: 0px;

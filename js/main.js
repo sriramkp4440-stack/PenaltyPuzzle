@@ -798,6 +798,7 @@
     }
     if (elements.app) {
       elements.app.dataset.hotStreak = String(scoring.state.streak >= 3);
+      elements.app.dataset.openHint = String(scoring.state.level <= 2 && !gameState.selectedZone);
     }
     if (elements.carryBonusBadge) {
       const carried = scoring.state.accumulatedBonusSeconds || 0;
