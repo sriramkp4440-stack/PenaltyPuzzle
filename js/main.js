@@ -657,6 +657,16 @@
     elements.gameContainer.classList.add("camera-shake");
   }
 
+  function triggerHaptic(pattern) {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      try {
+        navigator.vibrate(pattern);
+      } catch (_) {
+        // Ignore unsupported or blocked haptics
+      }
+    }
+  }
+
   function triggerStadiumFlash() {
     if (!elements.stadiumFlash) {
       return;
@@ -1952,6 +1962,7 @@
       if (goalkeeper && shot) {
         goalkeeper.startDive(shot);
       }
+      triggerHaptic(24);
       const powerRatio = shot ? shot.power / 100 : 0.72;
       const audio = getAudio();
       if (audio && typeof audio.playKick === "function") {
@@ -2853,6 +2864,7 @@
           pulseElement(elements.hudFailed);
           pulseElement(elements.hudChances);
           triggerCameraShake();
+          triggerHaptic(85);
           playSfx("playPost");
           const label = record.missType === "crossbar" ? "CROSSBAR!" : "OFF THE POST!";
           const chanceMsg =
@@ -2869,6 +2881,7 @@
           pulseElement(elements.hudFailed);
           pulseElement(elements.hudChances);
           triggerCameraShake();
+          triggerHaptic([45, 30, 45]);
           playSfx("playBlock");
           const chanceMsg =
             record.chancesRemaining === 0
@@ -2883,6 +2896,7 @@
         } else if (record.outcome === "save") {
           pulseElement(elements.hudFailed);
           pulseElement(elements.hudChances);
+          triggerHaptic([60, 40, 60]);
           playSfx("playSave");
           const chanceMsg =
             record.chancesRemaining === 0
@@ -2901,6 +2915,7 @@
             triggerCameraShake();
           }
           playSfx("playGoal");
+          triggerHaptic([35, 30, 60]);
           triggerStadiumFlash();
           spawnConfetti(record.streak >= 3 ? 28 : 18);
           const tagText = record.tags.length ? record.tags.join(" · ") : "Back of the Net!";
