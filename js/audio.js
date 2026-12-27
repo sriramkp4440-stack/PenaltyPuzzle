@@ -359,26 +359,64 @@
     // Punchy leather glove slap
     playNoise({
       filterType: "bandpass",
-      freq: 1100,
-      endFreq: 320,
+      freq: 1120,
+      endFreq: 310,
       q: 1.5,
       duration: 0.11,
       gain: 0.22,
       attack: 0.004,
     });
-    playTone({ type: "square", freq: 165, endFreq: 68, duration: 0.12, gain: 0.16, attack: 0.005 });
-    // Brief crowd "ooh" downward sweep
+    playTone({ type: "square", freq: 165, endFreq: 68, duration: 0.12, gain: 0.15, attack: 0.005 });
+
+    // Dual-formant disappointed stadium crowd groan ("AWWW / OOHH!")
     playNoise({
       filterType: "bandpass",
       freq: 760,
       endFreq: 340,
-      q: 1.8,
-      duration: 0.34,
-      gain: 0.09,
-      attack: 0.05,
+      q: 2.0,
+      duration: 0.85,
+      gain: 0.13,
+      attack: 0.08,
       delay: 0.08,
     });
-    playTone({ type: "triangle", freq: 310, endFreq: 185, duration: 0.2, gain: 0.11, delay: 0.08 });
+    playNoise({
+      filterType: "bandpass",
+      freq: 1420,
+      endFreq: 640,
+      q: 2.3,
+      duration: 0.78,
+      gain: 0.085,
+      attack: 0.1,
+      delay: 0.1,
+    });
+
+    // Sad descending brass / trombone slide ("wah-wah-wah-waaah")
+    const sadNotes = [
+      { freq: 293.66, endFreq: 282, dur: 0.22, delay: 0.1, gain: 0.12 },
+      { freq: 277.18, endFreq: 266, dur: 0.22, delay: 0.3, gain: 0.12 },
+      { freq: 261.63, endFreq: 248, dur: 0.22, delay: 0.5, gain: 0.12 },
+      { freq: 246.94, endFreq: 196, dur: 0.58, delay: 0.7, gain: 0.14 },
+    ];
+    sadNotes.forEach((n) => {
+      playTone({
+        type: "sawtooth",
+        freq: n.freq,
+        endFreq: n.endFreq,
+        duration: n.dur,
+        gain: n.gain * 0.42,
+        attack: 0.02,
+        delay: n.delay,
+      });
+      playTone({
+        type: "triangle",
+        freq: n.freq,
+        endFreq: n.endFreq,
+        duration: n.dur,
+        gain: n.gain * 0.78,
+        attack: 0.02,
+        delay: n.delay,
+      });
+    });
   }
 
   function playPost() {
